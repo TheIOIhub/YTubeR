@@ -12,6 +12,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * Whether a shorts load should start: forced refreshes always run, an
+ * empty/missing list always (re)tries, a loaded non-empty list is reused.
+ */
+fun shouldLoadShorts(force: Boolean, hasValue: Boolean, isEmpty: Boolean): Boolean =
+    force || !hasValue || isEmpty
+
 class ShortsViewModel : ViewModel() {
     val shorts = MutableLiveData<List<StreamItem>>(null)
     val isLoading = MutableLiveData(false)
@@ -19,9 +26,11 @@ class ShortsViewModel : ViewModel() {
     private var currentPage: ShortsPage? = null
     private var loadJob: Job? = null
 
-    fun loadShorts() {
-        if (shorts.value != null || loadJob?.isActive == true) return
+    fun loadShorts(force: Boolean = false) {
+        if (loadJob?.isActive == true && !force) return
+        if (!shouldLoadShorts(force, shorts.value != null, shorts.value.isNullOrEmpty())) return
 
+        loadJob?.cancel()
         isLoading.value = true
         loadJob = viewModelScope.launch {
             val page = withContext(Dispatchers.IO) {

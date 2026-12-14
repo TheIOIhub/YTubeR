@@ -207,7 +207,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun fetchHomeFeed() {
         // Shared with the Shorts tab and loaded in the background so it
         // never blocks the home sections.
-        sharedShortsViewModel.loadShorts()
+        sharedShortsViewModel.loadShorts(force = true)
         binding.nothingHere.isGone = true
         val defaultItems = resources.getStringArray(R.array.homeTabItemsValues)
         val visibleItems = PreferenceHelper.getStringSet(HOME_TAB_CONTENT, defaultItems.toSet())

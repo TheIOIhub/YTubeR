@@ -7,6 +7,8 @@ import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.selectShorts
 import io.github.theioihub.ytuber.api.selectShortsSourceKind
+import io.github.theioihub.ytuber.ui.fragments.shouldAttachShortsPage
+import io.github.theioihub.ytuber.ui.models.shouldLoadShorts
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -64,6 +66,22 @@ class ShortsFetcherTest {
             ShortsSourceKind.NONE,
             selectShortsSourceKind(streams(videoUrls = listOf("sabr://only")))
         )
+    }
+
+    @Test
+    fun `shouldLoadShorts retries empty and loads when forced`() {
+        assertEquals(true, shouldLoadShorts(force = false, hasValue = false, isEmpty = true))
+        assertEquals(true, shouldLoadShorts(force = false, hasValue = true, isEmpty = true))
+        assertEquals(false, shouldLoadShorts(force = false, hasValue = true, isEmpty = false))
+        assertEquals(true, shouldLoadShorts(force = true, hasValue = true, isEmpty = false))
+    }
+
+    @Test
+    fun `shouldAttachShortsPage rejects stale, off-page and stopped attaches`() {
+        assertEquals(true, shouldAttachShortsPage(2, 2, 5, 5, isStarted = true))
+        assertEquals(false, shouldAttachShortsPage(1, 2, 5, 5, isStarted = true))
+        assertEquals(false, shouldAttachShortsPage(2, 2, 4, 5, isStarted = true))
+        assertEquals(false, shouldAttachShortsPage(2, 2, 5, 5, isStarted = false))
     }
 
     @Test

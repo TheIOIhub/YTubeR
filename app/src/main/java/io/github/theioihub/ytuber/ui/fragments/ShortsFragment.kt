@@ -8,7 +8,9 @@ import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
@@ -34,6 +36,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
+ * Whether an async attach may proceed: the requested page must still be
+ * the pager's current page, the token must be the latest load, and the
+ * fragment lifecycle must be at least started.
+ */
+fun shouldAttachShortsPage(
+    requestedPosition: Int,
+    currentPosition: Int,
+    token: Int,
+    currentToken: Int,
+    isStarted: Boolean
+): Boolean = requestedPosition == currentPosition && token == currentToken && isStarted
+
+/**
  * Full-screen Shorts player feed: a vertical ViewPager2 of full-screen
  * pages sharing one ExoPlayer that is re-parented into the selected page.
  */
@@ -51,6 +66,8 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     private var loadJob: Job? = null
     private var loadToken = 0
     private var playbackStarted = false
+    private var userPaused = false
+    private var currentVideoId: String? = null
     private val streamsCache = mutableMapOf<String, Streams>()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -70,6 +87,12 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
                 val holder = findHolder(binding.shortsPager.currentItem) ?: return
                 holder.binding.progressBar.isVisible = state == Player.STATE_BUFFERING
             }
+
+            override fun onPlayerError(error: PlaybackException) {
+                currentVideoId?.let { streamsCache.remove(it) }
+                player?.clearMediaItems()
+                findHolder(binding.shortsPager.currentItem)?.binding?.progressBar?.isVisible = false
+            }
         })
         player = exoPlayer
 
@@ -82,7 +105,13 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
             setOnClickListener {
-                if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                if (exoPlayer.isPlaying) {
+                    exoPlayer.pause()
+                    userPaused = true
+                } else {
+                    exoPlayer.play()
+                    userPaused = false
+                }
             }
         }
         playerView = viewPlayer
@@ -116,10 +145,18 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     override fun onResume() {
         super.onResume()
         shortsViewModel.loadShorts()
-        if (playbackStarted) player?.play()
+        if (!userPaused) {
+            if (playbackStarted && player?.currentMediaItem == null && shortsAdapter.itemCount > 0) {
+                playPage(binding.shortsPager.currentItem)
+            } else {
+                player?.play()
+            }
+        }
     }
 
     override fun onStop() {
+        loadToken++
+        loadJob?.cancel()
         player?.pause()
         super.onStop()
     }
@@ -146,9 +183,17 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         val item = shortsAdapter.currentList.getOrNull(position) ?: return
         val videoId = item.url.orEmpty().toID()
         val token = ++loadToken
+        currentVideoId = videoId
+        // Stop the previous short immediately: its audio must never play
+        // under the new page while the next stream loads (or fails).
+        player?.pause()
+        player?.clearMediaItems()
+        userPaused = false
 
         val holder = findHolder(position) ?: run {
-            binding.shortsPager.post { playPage(position) }
+            binding.shortsPager.post {
+                if (position == binding.shortsPager.currentItem) playPage(position)
+            }
             return
         }
 
@@ -162,7 +207,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
 
         val cached = streamsCache[videoId]
         if (cached != null) {
-            attachSource(cached, videoId, token, holder)
+            attachSource(cached, videoId, token, holder, position)
             return
         }
 
@@ -175,7 +220,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
             holder.binding.progressBar.isVisible = false
             if (streams == null) return@launch
             streamsCache[videoId] = streams
-            attachSource(streams, videoId, token, holder)
+            attachSource(streams, videoId, token, holder, position)
             preloadNext(position)
         }
     }
@@ -184,11 +229,24 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         streams: Streams,
         videoId: String,
         token: Int,
-        holder: ShortsPagerAdapter.ShortPagerViewHolder
+        holder: ShortsPagerAdapter.ShortPagerViewHolder,
+        position: Int
     ) {
-        if (token != loadToken) return
+        if (!shouldAttachShortsPage(
+                position,
+                _binding?.shortsPager?.currentItem ?: -1,
+                token,
+                loadToken,
+                lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            )
+        ) return
         holder.binding.progressBar.isVisible = false
-        val source = buildShortsMediaSource(requireContext(), videoId, streams) ?: return
+        val source = runCatching {
+            buildShortsMediaSource(requireContext(), videoId, streams)
+        }.getOrNull() ?: run {
+            streamsCache.remove(videoId)
+            return
+        }
         player?.apply {
             setMediaSource(source)
             prepare()
@@ -239,6 +297,11 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     override fun onDislikeClick(item: StreamItem) = Unit
 
     override fun onCommentClick(item: StreamItem) {
+        // The watch page is an overlay above this fragment (not a nav
+        // destination), so onStop will not fire: pause explicitly and
+        // remember the tap so returning does not auto-resume over it.
+        player?.pause()
+        userPaused = true
         NavigationHelper.navigateVideo(requireContext(), PlayerData(item.url.orEmpty().toID()))
     }
 
