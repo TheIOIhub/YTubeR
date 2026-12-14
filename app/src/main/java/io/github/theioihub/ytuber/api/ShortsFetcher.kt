@@ -121,6 +121,40 @@ fun interleaveByChannel(groups: List<List<StreamItem>>): List<StreamItem> {
     return result
 }
 
+/**
+ * Spreads up to [maxInjected] subscription shorts into a reel page: one after
+ * every [everyN]-th reel item, skipping subs whose video is already in the
+ * page. Leftover subs are appended at the end of a short page so they still
+ * surface. Reel order is otherwise preserved.
+ */
+fun injectSubscriptionShorts(
+    reelItems: List<StreamItem>,
+    subscriptionItems: List<StreamItem>,
+    maxInjected: Int = 4,
+    everyN: Int = 4
+): List<StreamItem> {
+    if (subscriptionItems.isEmpty() || maxInjected <= 0) return reelItems
+    val reelIds = reelItems.map { it.url.orEmpty().toID() }.toSet()
+    val pending = subscriptionItems.filter { item ->
+        val id = item.url.orEmpty().toID()
+        id.isNotBlank() && id !in reelIds
+    }.distinctBy { it.url.orEmpty().toID() }.iterator()
+    var injected = 0
+
+    fun nextSub(): StreamItem? =
+        if (injected < maxInjected && pending.hasNext()) pending.next().also { injected++ } else null
+
+    val result = mutableListOf<StreamItem>()
+    reelItems.forEachIndexed { index, item ->
+        result += item
+        if ((index + 1) % everyN == 0) nextSub()?.let { result += it }
+    }
+    while (true) {
+        result += nextSub() ?: break
+    }
+    return result
+}
+
 data class ShortsPage(
     val items: List<StreamItem>,
     val nextPage: String?,

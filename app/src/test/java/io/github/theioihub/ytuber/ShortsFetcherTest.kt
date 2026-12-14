@@ -17,6 +17,7 @@ import io.github.theioihub.ytuber.api.selectShortsSourceKind
 import io.github.theioihub.ytuber.api.channelKey
 import io.github.theioihub.ytuber.api.filterBlockedChannels
 import io.github.theioihub.ytuber.api.groupShortsByChannel
+import io.github.theioihub.ytuber.api.injectSubscriptionShorts
 import io.github.theioihub.ytuber.api.interleaveByChannel
 import io.github.theioihub.ytuber.api.rotateGroupsForBoundary
 import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
@@ -350,6 +351,54 @@ class ShortsFetcherTest {
         assertEquals("uk", resolveShortsAudioLanguage(null, "uk"))
         assertEquals("uk", resolveShortsAudioLanguage("", "uk"))
         assertEquals("uk", resolveShortsAudioLanguage("  ", "uk"))
+    }
+
+    private fun idsOf(items: List<StreamItem>) = items.map { it.url?.substringAfter("=") }
+
+    @Test
+    fun `injectSubscriptionShorts returns reel unchanged without subs`() {
+        val reel = (1..4).map { item("r$it") }
+
+        assertEquals(reel, injectSubscriptionShorts(reel, emptyList()))
+    }
+
+    @Test
+    fun `injectSubscriptionShorts spreads subs after every fourth reel item capped`() {
+        val reel = (1..16).map { item("r$it") }
+        val subs = (1..6).map { item("s$it", channelId = "SUB$it") }
+
+        val merged = injectSubscriptionShorts(reel, subs)
+
+        assertEquals(20, merged.size)
+        assertEquals("s1", merged[4].url?.substringAfter("="))
+        assertEquals("s2", merged[9].url?.substringAfter("="))
+        assertEquals("s3", merged[14].url?.substringAfter("="))
+        assertEquals("s4", merged[19].url?.substringAfter("="))
+        assertEquals(
+            (1..16).map { "r$it" },
+            idsOf(merged.filter { it.url?.substringAfter("=")?.startsWith("r") == true })
+        )
+    }
+
+    @Test
+    fun `injectSubscriptionShorts skips subs already in the reel page`() {
+        val reel = (1..8).map { item("r$it") }
+        val subs = listOf(item("r2", channelId = "SUB"), item("s1", channelId = "SUB"))
+
+        val merged = injectSubscriptionShorts(reel, subs)
+
+        assertEquals(listOf("s1"), idsOf(merged).filter { it?.startsWith("s") == true })
+        assertEquals(9, merged.size)
+    }
+
+    @Test
+    fun `injectSubscriptionShorts appends subs at end of a short reel page`() {
+        val reel = (1..3).map { item("r$it") }
+        val subs = listOf(item("s1", channelId = "SUB1"), item("s2", channelId = "SUB2"))
+
+        val merged = injectSubscriptionShorts(reel, subs)
+
+        assertEquals(listOf("r1", "r2", "r3", "s1", "s2"), idsOf(merged))
     }
 
     @Test
