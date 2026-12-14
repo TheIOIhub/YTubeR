@@ -28,6 +28,9 @@ Added / changed in YTubeR 0.1:
 - Rebranded as YTubeR (name, original launcher icon, package `io.github.theioihub.ytuber`)
 - Neutral YouTube-like design: monochrome dark theme by default, icon-only
   bottom navigation, edge-to-edge video cards, single-column home feed in portrait
+- Home feed loads more videos as you scroll down
+- Shorts shelf on the home screen (4 mini previews) and a dedicated Shorts tab;
+  shorts come from your subscription feed first, then aggregated channel Shorts tabs
 - Update checks point at this repository's releases
 
 ## Roadmap

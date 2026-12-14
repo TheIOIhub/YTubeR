@@ -11,12 +11,18 @@ import io.github.theioihub.ytuber.api.obj.SearchResult
 import io.github.theioihub.ytuber.api.obj.SegmentData
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
+import io.github.theioihub.ytuber.api.obj.TrendingResult
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
 
 interface MediaServiceRepository {
     fun getTrendingCategories(): List<TrendingCategory>
 
-    suspend fun getTrending(region: String, category: TrendingCategory): List<StreamItem>
+    suspend fun getTrending(region: String, category: TrendingCategory): TrendingResult
+    suspend fun getTrendingNextPage(
+        region: String,
+        category: TrendingCategory,
+        nextPage: String
+    ): TrendingResult
     suspend fun getStreams(videoId: String): Streams
     suspend fun getComments(videoId: String): CommentsPage
     suspend fun getSegments(

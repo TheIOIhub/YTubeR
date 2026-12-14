@@ -7,6 +7,11 @@
         android:title="@string/startpage" />
 
     <item
+        android:id="@+id/shortsFragment"
+        android:icon="@drawable/ic_short"
+        android:title="@string/yt_shorts" />
+
+    <item
         android:id="@+id/trendsFragment"
         android:icon="@drawable/ic_trending"
         android:title="@string/trends"

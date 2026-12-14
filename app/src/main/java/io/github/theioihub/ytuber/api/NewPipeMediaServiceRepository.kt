@@ -271,16 +271,39 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
     override fun getTrendingCategories(): List<TrendingCategory> =
         trendingCategories.keys.toList()
 
-    override suspend fun getTrending(region: String, category: TrendingCategory): List<StreamItem> {
-        val kioskList = NewPipeExtractorInstance.extractor.kioskList
-        kioskList.forceContentCountry(ContentCountry(region))
+    private fun trendingExtractor(region: String, category: TrendingCategory) =
+        NewPipeExtractorInstance.extractor.kioskList
+            .apply { forceContentCountry(ContentCountry(region)) }
+            .getExtractorById(trendingCategories[category], null)
 
-        val kioskId = trendingCategories[category]
-        val extractor = kioskList.getExtractorById(kioskId, null)
+    override suspend fun getTrending(
+        region: String,
+        category: TrendingCategory
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val extractor = trendingExtractor(region, category)
         extractor.fetchPage()
 
         val info = KioskInfo.getInfo(extractor)
-        return info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toStreamItem() }
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+            streams = info.relatedItems.filterIsInstance<StreamInfoItem>().map { it.toStreamItem() },
+            nextPage = info.nextPage?.toNextPageString()
+        )
+    }
+
+    override suspend fun getTrendingNextPage(
+        region: String,
+        category: TrendingCategory,
+        nextPage: String
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val info = KioskInfo.getMoreItems(
+            NewPipeExtractorInstance.extractor,
+            trendingCategories[category].orEmpty(),
+            nextPage.toPage()
+        )
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+            streams = info.items.filterIsInstance<StreamInfoItem>().map { it.toStreamItem() },
+            nextPage = info.nextPage?.toNextPageString()
+        )
     }
 
     override suspend fun getStreams(videoId: String): Streams = withContext(Dispatchers.IO) {

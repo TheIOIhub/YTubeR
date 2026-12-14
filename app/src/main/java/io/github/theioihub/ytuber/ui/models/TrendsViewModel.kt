@@ -18,7 +18,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class TrendsViewModel : ViewModel() {
-    data class TrendingStreams(val region: String, val streams: List<StreamItem>)
+    data class TrendingStreams(
+        val region: String,
+        val streams: List<StreamItem>,
+        val nextPage: String? = null
+    )
 
     val trendingVideos = MutableLiveData<Map<TrendingCategory, TrendingStreams>>()
     var recyclerViewState: Parcelable? = null
@@ -36,7 +40,10 @@ class TrendsViewModel : ViewModel() {
                 val response = withContext(Dispatchers.IO) {
                     MediaServiceRepository.instance.getTrending(region, category)
                 }
-                setStreamsForCategory(category, TrendingStreams(region, response))
+                setStreamsForCategory(
+                    category,
+                    TrendingStreams(region, response.streams, response.nextPage)
+                )
             } catch (e: Exception) {
                 Log.e(TAG(), e.stackTraceToString())
                 context.toastFromMainDispatcher(e.localizedMessage.orEmpty())

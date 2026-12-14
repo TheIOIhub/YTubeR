@@ -7,6 +7,7 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.R
@@ -19,10 +20,12 @@ import io.github.theioihub.ytuber.constants.PreferenceKeys.HOME_TAB_CONTENT
 import io.github.theioihub.ytuber.databinding.FragmentHomeBinding
 import io.github.theioihub.ytuber.db.obj.PlaylistBookmark
 import io.github.theioihub.ytuber.enums.PlaylistType
+import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.ui.activities.SettingsActivity
 import io.github.theioihub.ytuber.ui.adapters.CarouselPlaylist
 import io.github.theioihub.ytuber.ui.adapters.CarouselPlaylistAdapter
+import io.github.theioihub.ytuber.ui.adapters.ShortsAdapter
 import io.github.theioihub.ytuber.ui.adapters.VideoCardsAdapter
 import io.github.theioihub.ytuber.ui.models.HomeViewModel
 import io.github.theioihub.ytuber.ui.models.SubscriptionsViewModel
@@ -32,6 +35,9 @@ import com.google.android.material.carousel.CarouselSnapHelper
 import com.google.android.material.carousel.UncontainedCarouselStrategy
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 class HomeFragment : Fragment(R.layout.fragment_home) {
@@ -43,10 +49,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val trendsViewModel: TrendsViewModel by activityViewModels()
 
     private val trendingAdapter = VideoCardsAdapter()
+    private val shortsAdapter = ShortsAdapter(itemWidthDp = 88)
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
     private val watchingAdapter = VideoCardsAdapter(columnWidthDp = 250f)
     private val bookmarkAdapter = CarouselPlaylistAdapter(PlaylistType.PUBLIC)
     private val playlistAdapter = CarouselPlaylistAdapter(PlaylistType.PRIVATE)
+
+    private val allTrendingItems = mutableListOf<StreamItem>()
+    private var trendingShownCount = 0
+    private var trendingNextPage: String? = null
+    private var trendingCategory: TrendingCategory? = null
+    private var isLoadingMoreTrending = false
+    private var trendingSearchNextPage: String? = null
+    private var trendingSearchStarted = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentHomeBinding.bind(view)
@@ -62,6 +77,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         playlistsSnapHelper.attachToRecyclerView(binding.playlistsRV)
 
         binding.trendingRV.adapter = trendingAdapter
+        binding.shortsRV.adapter = shortsAdapter
         binding.featuredRV.adapter = feedAdapter
         binding.bookmarksRV.adapter = bookmarkAdapter
         binding.playlistsRV.adapter = playlistAdapter
@@ -77,12 +93,21 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         })
         binding.watchingRV.adapter = watchingAdapter
 
+        binding.scroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            val content = binding.scroll.getChildAt(0) ?: return@setOnScrollChangeListener
+            val distanceToBottom = content.bottom - (binding.scroll.height + scrollY)
+            if (distanceToBottom <= LOAD_MORE_THRESHOLD_PX) {
+                loadMoreTrending()
+            }
+        }
+
         with(homeViewModel) {
             trending.observe(viewLifecycleOwner, ::showTrending)
             feed.observe(viewLifecycleOwner, ::showFeed)
             bookmarks.observe(viewLifecycleOwner, ::showBookmarks)
             playlists.observe(viewLifecycleOwner, ::showPlaylists)
             continueWatching.observe(viewLifecycleOwner, ::showContinueWatching)
+            shorts.observe(viewLifecycleOwner, ::showShorts)
             isLoading.observe(viewLifecycleOwner, ::updateLoading)
         }
 
@@ -199,11 +224,91 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val region = PreferenceHelper.getTrendingRegion(requireContext())
         trendsViewModel.setStreamsForCategory(
             category,
-            TrendsViewModel.TrendingStreams(region, trendingStreams.streams)
+            TrendsViewModel.TrendingStreams(region, trendingStreams.streams, trendingStreams.nextPage)
         )
 
+        trendingCategory = category
+        allTrendingItems.clear()
+        allTrendingItems.addAll(trendingStreams.streams)
+        trendingNextPage = trendingStreams.nextPage
+        trendingSearchNextPage = null
+        trendingSearchStarted = false
+        trendingShownCount = minOf(TRENDING_PAGE_SIZE, allTrendingItems.size)
+
         makeVisible(binding.trendingRV, binding.trendingTV)
-        trendingAdapter.submitList(trendingStreams.streams.take(10))
+        trendingAdapter.submitList(allTrendingItems.take(trendingShownCount))
+    }
+
+    private fun showShorts(shortItems: List<StreamItem>?) {
+        if (shortItems.isNullOrEmpty()) return
+
+        makeVisible(binding.shortsTV, binding.shortsRV)
+        shortsAdapter.submitList(shortItems.take(8))
+    }
+
+    private fun loadMoreTrending() {
+        if (isLoadingMoreTrending) return
+
+        if (trendingShownCount < allTrendingItems.size) {
+            trendingShownCount = minOf(trendingShownCount + TRENDING_PAGE_SIZE, allTrendingItems.size)
+            trendingAdapter.submitList(allTrendingItems.take(trendingShownCount))
+            return
+        }
+
+        val category = trendingCategory ?: return
+        val region = PreferenceHelper.getTrendingRegion(requireContext())
+
+        isLoadingMoreTrending = true
+        viewLifecycleOwner.lifecycleScope.launch {
+            // The trending kiosk often has no next page; when it is exhausted
+            // (or fails), continue the home feed with paged search results
+            // for the trending category instead of stopping at the bottom.
+            val token = trendingNextPage
+            val freshItems = if (token != null) {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        MediaServiceRepository.instance.getTrendingNextPage(region, category, token)
+                    }.getOrNull()
+                }
+                trendingNextPage = result?.nextPage
+                result?.streams.orEmpty()
+            } else {
+                val query = category.name.lowercase()
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        if (!trendingSearchStarted) {
+                            MediaServiceRepository.instance.getSearchResults(query, "videos")
+                        } else {
+                            val searchToken = trendingSearchNextPage
+                                ?: return@runCatching null
+                            MediaServiceRepository.instance.getSearchResultsNextPage(
+                                query, "videos", searchToken
+                            )
+                        }
+                    }.getOrNull()
+                }
+                trendingSearchStarted = true
+                trendingSearchNextPage = result?.nextpage
+                result?.items?.map { it.toStreamItem() }.orEmpty()
+            }
+            isLoadingMoreTrending = false
+
+            val knownIds = allTrendingItems.map { it.url.orEmpty().toID() }.toMutableSet()
+            val newItems = freshItems.filter {
+                it.type == StreamItem.TYPE_STREAM &&
+                    !it.url.isNullOrBlank() && knownIds.add(it.url.orEmpty().toID())
+            }
+            if (newItems.isEmpty()) {
+                // Kiosk page yielded nothing new: drop its token so the next
+                // scroll falls through to the search-based continuation.
+                trendingNextPage = null
+                return@launch
+            }
+
+            allTrendingItems.addAll(newItems)
+            trendingShownCount = minOf(trendingShownCount + TRENDING_PAGE_SIZE, allTrendingItems.size)
+            trendingAdapter.submitList(allTrendingItems.take(trendingShownCount))
+        }
     }
 
     private fun showFeed(streamItems: List<StreamItem>?) {
@@ -306,5 +411,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private fun makeVisible(vararg views: View) {
         views.forEach { it.isVisible = true }
+    }
+
+    companion object {
+        private const val TRENDING_PAGE_SIZE = 10
+        private const val LOAD_MORE_THRESHOLD_PX = 400
     }
 }

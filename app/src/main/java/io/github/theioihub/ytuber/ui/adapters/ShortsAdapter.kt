@@ -1,0 +1,46 @@
+package io.github.theioihub.ytuber.ui.adapters
+
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import io.github.theioihub.ytuber.api.obj.StreamItem
+import io.github.theioihub.ytuber.databinding.ShortItemBinding
+import io.github.theioihub.ytuber.extensions.toID
+import io.github.theioihub.ytuber.helpers.ImageHelper
+import io.github.theioihub.ytuber.helpers.NavigationHelper
+import io.github.theioihub.ytuber.parcelable.PlayerData
+import io.github.theioihub.ytuber.ui.adapters.callbacks.DiffUtilItemCallback
+import io.github.theioihub.ytuber.ui.extensions.setFormattedDuration
+import io.github.theioihub.ytuber.util.TextUtils
+
+class ShortsAdapter(private val itemWidthDp: Int? = null) :
+    ListAdapter<StreamItem, ShortsAdapter.ShortViewHolder>(DiffUtilItemCallback()) {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ShortViewHolder {
+        val binding = ShortItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        if (itemWidthDp != null) {
+            val widthPx = (itemWidthDp * parent.context.resources.displayMetrics.density).toInt()
+            binding.root.layoutParams = RecyclerView.LayoutParams(widthPx, RecyclerView.LayoutParams.WRAP_CONTENT)
+        }
+        return ShortViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: ShortViewHolder, position: Int) {
+        val video = getItem(holder.bindingAdapterPosition)
+        val videoId = video.url.orEmpty().toID()
+
+        with(holder.binding) {
+            shortTitle.text = video.title
+            shortInfo.text = TextUtils.formatViewsString(root.context, video.views ?: -1, video.uploaded)
+            video.duration?.let { thumbnailDuration.setFormattedDuration(it, true, video.uploaded) }
+            ImageHelper.loadImage(video.thumbnail, thumbnail)
+
+            root.setOnClickListener {
+                NavigationHelper.navigateVideo(root.context, PlayerData(videoId))
+            }
+        }
+    }
+
+    class ShortViewHolder(val binding: ShortItemBinding) : RecyclerView.ViewHolder(binding.root)
+}

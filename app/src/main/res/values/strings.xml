@@ -265,6 +265,7 @@
     <string name="misc">Misc</string>
     <string name="take_a_break">Time to take a break</string>
     <string name="yt_shorts">Shorts</string>
+    <string name="shorts_unavailable">Shorts are unavailable right now. Check your connection or instance and try again.</string>
     <string name="repeat_mode">Repeat mode</string>
     <string name="resize_mode_fit">Fit</string>
     <string name="resize_mode_fill">Fill</string>
