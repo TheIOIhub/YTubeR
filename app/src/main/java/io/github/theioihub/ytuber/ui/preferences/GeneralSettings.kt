@@ -102,7 +102,6 @@ class GeneralSettings : BasePreferenceFragment() {
         val names = entries.map { it.value.ifBlank { it.key } }.toTypedArray()
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.blocked_channels)
-            .setMessage(R.string.blocked_channels_hint)
             .setItems(names) { _, which ->
                 PreferenceHelper.unblockChannel(entries[which].key)
             }
