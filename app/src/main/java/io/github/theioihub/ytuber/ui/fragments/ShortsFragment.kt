@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -19,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.MediaServiceRepository
+import io.github.theioihub.ytuber.api.ReelShortsFetcher
 import io.github.theioihub.ytuber.api.SubscriptionHelper
 import io.github.theioihub.ytuber.api.channelKey
 import io.github.theioihub.ytuber.api.filterBlockedChannels
@@ -132,6 +134,9 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
 
         val viewPlayer = PlayerView(requireContext()).apply {
             useController = false
+            // The window flag (onStart) is the primary mechanism; this keeps
+            // the screen on even across the view's re-parenting between pages.
+            keepScreenOn = true
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
             this.player = exoPlayer
             layoutParams = FrameLayout.LayoutParams(
@@ -167,8 +172,9 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
                 items.orEmpty(),
                 PreferenceHelper.getBlockedChannelKeys()
             )
-            shortsAdapter.submitList(visibleItems)
-            updateEmptyState()
+            // Evaluate the empty state after the async diff is committed, so
+            // the "unavailable" text never overlays actually-playing content.
+            shortsAdapter.submitList(visibleItems) { updateEmptyState() }
             if (visibleItems.isNotEmpty() && !playbackStarted) {
                 // Start at the short tapped on the home screen when one was
                 // requested, otherwise at the first item of the feed.
@@ -206,6 +212,13 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Keep the screen on for as long as the Shorts tab is open (even
+        // while a short is paused), cleared in onStop.
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+    }
+
     override fun onResume() {
         super.onResume()
         shortsViewModel.loadShorts()
@@ -222,6 +235,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         loadToken++
         loadJob?.cancel()
         player?.pause()
+        activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onStop()
     }
 
@@ -247,6 +261,8 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         if (position !in 0 until shortsAdapter.itemCount) return
         val item = shortsAdapter.currentList.getOrNull(position) ?: return
         val videoId = item.url.orEmpty().toID()
+        // Bias the next fresh reel sequence towards what was actually watched.
+        PreferenceHelper.putShortsSeedId(videoId)
         val token = ++loadToken
         currentVideoId = videoId
         // Stop the previous short immediately: its audio must never play
@@ -275,7 +291,9 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         updateSubscribeButton(item, holder, token)
         holder.binding.progressBar.isVisible = true
 
+        // Reuse streams already fetched while enriching the feed page.
         val cached = streamsCache[videoId]
+            ?: ReelShortsFetcher.getCachedStreams(videoId)?.also { streamsCache[videoId] = it }
         if (cached != null) {
             attachSource(cached, videoId, token, holder, position)
             return
@@ -327,6 +345,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     private fun preloadNext(position: Int) {
         if (position + 1 >= shortsAdapter.itemCount) return
         val nextId = shortsAdapter.currentList.getOrNull(position + 1)?.url.orEmpty().toID()
+        ReelShortsFetcher.getCachedStreams(nextId)?.let { streamsCache[nextId] = it }
         if (nextId in streamsCache) return
         viewLifecycleOwner.lifecycleScope.launch {
             val streams = withContext(Dispatchers.IO) {
@@ -359,11 +378,15 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         binding.emptyText.isVisible = !isLoading && shortsAdapter.itemCount == 0
     }
 
-    // Like/dislike visuals are toggled by the adapter itself; no account API
-    // exists in this codebase, so there is nothing to persist here.
+    // Like visuals are toggled by the adapter itself; no account API exists
+    // in this codebase, so there is nothing to persist for likes. Dislike is
+    // the explicit negative signal: don't recommend this channel again.
     override fun onLikeClick(item: StreamItem) = Unit
 
-    override fun onDislikeClick(item: StreamItem) = Unit
+    override fun onDislikeClick(item: StreamItem) {
+        val key = channelKey(item)
+        if (key.isNotBlank()) blockChannelFromShorts(item, key)
+    }
 
     override fun onSettingsClick(item: StreamItem) {
         val key = channelKey(item)
