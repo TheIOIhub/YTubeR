@@ -64,8 +64,7 @@ Release builds use a signing keystore kept **outside** this repository
 ## Credits
 
 - [LibreTube](https://github.com/libre-tube/LibreTube) — the upstream project
-  this app is forked from, including its design assets kept in `assets/`.
-  Thank you to its authors and contributors.
+  this app is forked from. Thank you to its authors and contributors.
 - [Piped](https://github.com/TeamPiped/Piped) — the API backend used for
   streaming, search and subscriptions.
 - SponsorBlock, Return YouTube Dislike and DeArrow teams for their APIs.
