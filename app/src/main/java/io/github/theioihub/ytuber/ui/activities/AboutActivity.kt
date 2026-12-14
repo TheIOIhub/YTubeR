@@ -110,8 +110,8 @@ class AboutActivity : BaseActivity() {
 
     companion object {
         const val DONATE_URL = "https://github.com/libre-tube/LibreTube#donate"
-        private const val WEBSITE_URL = "https://libretube.dev"
-        const val GITHUB_URL = "https://github.com/libre-tube/LibreTube"
+        private const val WEBSITE_URL = "https://github.com/TheIOIhub/YTubeR/releases"
+        const val GITHUB_URL = "https://github.com/TheIOIhub/YTubeR"
         private const val PIPED_GITHUB_URL = "https://github.com/TeamPiped/Piped"
         private const val WEBLATE_URL = "https://hosted.weblate.org/projects/libretube/libretube/"
         private const val LICENSE_URL = "https://gnu.org/"
