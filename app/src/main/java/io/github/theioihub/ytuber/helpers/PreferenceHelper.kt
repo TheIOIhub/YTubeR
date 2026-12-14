@@ -8,6 +8,9 @@ import androidx.preference.PreferenceManager
 import io.github.theioihub.ytuber.LibreTubeApp
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.TrendingCategory
+import io.github.theioihub.ytuber.api.formatSeenEntries
+import io.github.theioihub.ytuber.api.parseSeenEntries
+import io.github.theioihub.ytuber.api.pruneSeenEntries
 import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.enums.SbSkipOptions
 import io.github.theioihub.ytuber.helpers.LocaleHelper.getDetectedCountry
@@ -350,6 +353,32 @@ object PreferenceHelper {
                 blocked.entries.joinToString("\n") { (key, name) -> "$key\t$name" }
             )
         }
+    }
+
+    /** Ids of shorts already shown in the feed (seen-store), pruned on read. */
+    fun getSeenShortIds(): Set<String> =
+        pruneSeenEntries(
+            parseSeenEntries(getString(PreferenceKeys.SHORTS_SEEN_IDS, "")),
+            System.currentTimeMillis()
+        ).keys
+
+    fun recordSeenShorts(videoIds: Collection<String>) {
+        if (videoIds.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val entries = pruneSeenEntries(
+            parseSeenEntries(getString(PreferenceKeys.SHORTS_SEEN_IDS, "")) +
+                videoIds.filter { it.isNotBlank() }.associateWith { now },
+            now
+        )
+        putString(PreferenceKeys.SHORTS_SEEN_IDS, formatSeenEntries(entries))
+    }
+
+    /** Last short played in the Shorts tab, used to seed the next reel sequence. */
+    fun getShortsSeedId(): String? =
+        getString(PreferenceKeys.SHORTS_LAST_SEED_ID, "").takeIf { it.isNotBlank() }
+
+    fun putShortsSeedId(videoId: String) {
+        if (videoId.isNotBlank()) putString(PreferenceKeys.SHORTS_LAST_SEED_ID, videoId)
     }
 
     fun toggleIgnorableNotificationChannel(channelId: String) {
