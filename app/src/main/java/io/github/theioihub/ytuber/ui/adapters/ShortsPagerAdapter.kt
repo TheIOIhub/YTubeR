@@ -21,6 +21,7 @@ class ShortsPagerAdapter(private val callbacks: Callbacks) :
         fun onShareClick(item: StreamItem)
         fun onSubscribeClick(item: StreamItem)
         fun onChannelClick(item: StreamItem)
+        fun onAudioClick(item: StreamItem)
     }
 
     val likedIds = mutableSetOf<String>()
@@ -54,6 +55,7 @@ class ShortsPagerAdapter(private val callbacks: Callbacks) :
             }
             commentBtn.setOnClickListener { callbacks.onCommentClick(item) }
             shareBtn.setOnClickListener { callbacks.onShareClick(item) }
+            audioBtn.setOnClickListener { callbacks.onAudioClick(item) }
             subscribeBtn.setOnClickListener { callbacks.onSubscribeClick(item) }
             channelAvatarContainer.setOnClickListener { callbacks.onChannelClick(item) }
             channelName.setOnClickListener { callbacks.onChannelClick(item) }

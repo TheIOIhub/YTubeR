@@ -32,6 +32,18 @@
         android:visibility="gone"
         tools:visibility="visible" />
 
+    <ImageButton
+        android:id="@+id/audioBtn"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="10dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/audio_track"
+        android:src="@drawable/ic_settings"
+        app:tint="@android:color/white" />
+
     <LinearLayout
         android:id="@+id/rail"
         android:layout_width="wrap_content"

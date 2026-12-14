@@ -35,6 +35,7 @@ import io.github.theioihub.ytuber.parcelable.PlayerData
 import io.github.theioihub.ytuber.ui.adapters.ShortsPagerAdapter
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
 import io.github.theioihub.ytuber.ui.models.shortsStartIndex
+import io.github.theioihub.ytuber.ui.sheets.BaseBottomSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -352,6 +353,62 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     override fun onLikeClick(item: StreamItem) = Unit
 
     override fun onDislikeClick(item: StreamItem) = Unit
+
+    override fun onAudioClick(item: StreamItem) {
+        val exoPlayer = player ?: return
+        val selector = trackSelector ?: return
+        val context = requireContext()
+
+        val audioLanguagesAndRoleFlags =
+            PlayerHelper.getAudioLanguagesAndRoleFlagsFromTrackGroups(
+                exoPlayer.currentTracks.groups,
+                false
+            )
+        val baseBottomSheet = BaseBottomSheet()
+        baseBottomSheet.setTitle(getString(R.string.audio_track))
+
+        if (audioLanguagesAndRoleFlags.isEmpty() || (audioLanguagesAndRoleFlags.size == 1 &&
+                    audioLanguagesAndRoleFlags[0].first == null &&
+                    !PlayerHelper.haveAudioTrackRoleFlagSet(
+                        audioLanguagesAndRoleFlags[0].second
+                    ))
+        ) {
+            // Single unlabelled track: nothing to choose between.
+            baseBottomSheet.setSimpleItems(
+                listOf(getString(R.string.default_or_unknown_audio_track)),
+                preselectedItem = getString(R.string.default_or_unknown_audio_track),
+                listener = null
+            )
+        } else {
+            // Same ordering as the regular player's audio track picker.
+            val sortedAudioTracks = audioLanguagesAndRoleFlags.sortedBy { it.second }
+            val currentTrack = PlayerHelper.getAudioLanguagesAndRoleFlagsFromTrackGroups(
+                exoPlayer.currentTracks.groups,
+                true
+            ).firstOrNull()
+            baseBottomSheet.setSimpleItems(
+                sortedAudioTracks.map {
+                    PlayerHelper.getAudioTrackNameFromFormat(context, it)
+                },
+                preselectedItem = currentTrack?.let {
+                    PlayerHelper.getAudioTrackNameFromFormat(context, it)
+                }
+            ) { index ->
+                val selectedAudioFormat = sortedAudioTracks[index]
+                selector.updateParameters {
+                    setPreferredAudioLanguage(selectedAudioFormat.first)
+                    setPreferredAudioRoleFlags(selectedAudioFormat.second)
+                }
+                // Remember the choice for the following shorts.
+                PreferenceHelper.putString(
+                    PreferenceKeys.SHORTS_AUDIO_LANGUAGE,
+                    selectedAudioFormat.first.orEmpty()
+                )
+            }
+        }
+
+        baseBottomSheet.show(childFragmentManager)
+    }
 
     override fun onCommentClick(item: StreamItem) {
         // The watch page is an overlay above this fragment (not a nav
