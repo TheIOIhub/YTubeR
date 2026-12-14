@@ -13,6 +13,7 @@ import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.selectShorts
 import io.github.theioihub.ytuber.api.selectShortsSourceKind
+import io.github.theioihub.ytuber.api.spreadChannelItems
 import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
 import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.fragments.shouldAttachShortsPage
@@ -21,10 +22,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ShortsFetcherTest {
-    private fun item(id: String, isShort: Boolean = true) = StreamItem(
+    private fun item(id: String, isShort: Boolean = true, channelId: String = "UCtest") = StreamItem(
         url = "/watch?v=$id",
         type = StreamItem.TYPE_STREAM,
         title = "video $id",
+        uploaderUrl = "/channel/$channelId",
         isShort = isShort
     )
 
@@ -156,6 +158,23 @@ class ShortsFetcherTest {
     @Test
     fun `seed channels cover at least twelve channels`() {
         assertEquals(true, io.github.theioihub.ytuber.api.ShortsFetcher.SEED_CHANNEL_NAMES.size >= 12)
+    }
+
+    @Test
+    fun `spreadChannelItems avoids adjacent repeats when alternatives exist`() {
+        val items = listOf(
+            item("a1", channelId = "A"), item("a2", channelId = "A"), item("a3", channelId = "A"),
+            item("b1", channelId = "B"), item("b2", channelId = "B"),
+            item("c1", channelId = "C")
+        )
+
+        val spread = spreadChannelItems(items)
+
+        assertEquals(items.size, spread.size)
+        assertEquals(
+            listOf("A", "B", "A", "B", "A", "C"),
+            spread.map { it.uploaderUrl?.substringAfterLast("/") }
+        )
     }
 
     @Test
