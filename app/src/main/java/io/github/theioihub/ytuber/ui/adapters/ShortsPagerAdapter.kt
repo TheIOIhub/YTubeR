@@ -38,6 +38,7 @@ class ShortsPagerAdapter(private val callbacks: Callbacks) :
         with(holder.binding) {
             shortTitle.text = item.title
             channelName.text = item.uploaderName
+            ImageHelper.loadImage(item.thumbnail, thumbnailBackground)
             ImageHelper.loadImage(item.uploaderAvatar, channelAvatar, true)
 
             likeIcon.setColorFilter(if (videoId in likedIds) Color.RED else Color.WHITE)

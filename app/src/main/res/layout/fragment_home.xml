@@ -36,7 +36,7 @@
 
                     <TextView
                         style="@style/HomeCategoryTitle"
-                        android:text="@string/featured"
+                        android:text="@string/subscriptions"
                         app:drawableEndCompat="@drawable/ic_arrow_right" />
 
                 </LinearLayout>

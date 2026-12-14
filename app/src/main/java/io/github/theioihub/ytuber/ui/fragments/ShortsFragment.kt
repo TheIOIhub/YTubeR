@@ -134,7 +134,8 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
             updateEmptyState()
             if (!items.isNullOrEmpty() && !playbackStarted) {
                 playbackStarted = true
-                binding.shortsPager.post { playPage(binding.shortsPager.currentItem) }
+                binding.shortsPager.setCurrentItem(0, false)
+                binding.shortsPager.post { playPage(0) }
             }
         }
         binding.refreshLayout.setOnChildScrollUpCallback { _, child ->
@@ -220,7 +221,12 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         val container = holder.binding.playerContainer
         val attachedView = playerView ?: return
         (attachedView.parent as? ViewGroup)?.removeView(attachedView)
+        // Force the surface to be recreated for the new page: a PlayerView
+        // re-parented between pager pages can otherwise stay black while
+        // audio keeps playing (observed on the first page).
+        attachedView.player = null
         container.addView(attachedView)
+        attachedView.player = player
 
         updateSubscribeButton(item, holder, token)
         holder.binding.progressBar.isVisible = true
