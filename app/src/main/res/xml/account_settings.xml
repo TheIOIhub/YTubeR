@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory android:title="@string/data_synchronization">
-        <com.github.libretube.ui.views.ButtonGroupPreference
+        <io.github.theioihub.ytuber.ui.views.ButtonGroupPreference
             android:icon="@drawable/ic_region"
             android:title="@string/sync_server_type"
             android:key="sync_server"
