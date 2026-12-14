@@ -81,17 +81,22 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 ### Release workflow
 
-1. **Test build first.** Build the debug APK (above) and install it on the
-   connected phone for on-device testing.
-   Note: if a release-signed build is already installed, a debug-signed APK
-   will not install over it (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). In that
-   case use the signed release build for test installs too — it updates in
-   place and keeps app data:
+1. **Test builds first (hybrid).** Main on-device testing uses the signed
+   release build — it updates in place over the installed release build
+   (same signature, app data preserved) and matches what users get:
 
    ```powershell
    .\gradlew.bat assembleRelease
    adb install -r app\build\outputs\apk\release\app-release.apk
    ```
+
+   When a crash or bug is unclear, temporarily install the debug build for
+   investigation instead (clean install on a spare device/emulator, or
+   uninstall first — the debug signature differs, so app data is not
+   carried over): readable stack traces with file/line (release traces are
+   R8-obfuscated), HTTP BODY logging, and debuggable access to app data
+   (`run-as`). Reinstall the signed release build afterwards for final
+   verification.
 
 2. **Wait for confirmation.** Only after the changes are confirmed working
    on the device:
