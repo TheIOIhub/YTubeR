@@ -19,6 +19,7 @@ import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
 import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.fragments.shouldAttachShortsPage
 import io.github.theioihub.ytuber.ui.models.shouldLoadShorts
+import io.github.theioihub.ytuber.ui.models.shortsStartIndex
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -233,5 +234,21 @@ class ShortsFetcherTest {
         val merged = mergeShortPages(listOf(item("a"), item("b")), listOf(item("b"), item("c")))
 
         assertEquals(listOf("a", "b", "c"), merged.map { it.url?.substringAfter("=") })
+    }
+
+    @Test
+    fun `shortsStartIndex finds the tapped short in the feed`() {
+        val items = listOf(item("a"), item("b"), item("c"))
+
+        assertEquals(1, shortsStartIndex(items, item("b")))
+    }
+
+    @Test
+    fun `shortsStartIndex defaults to the first short without a pending start`() {
+        val items = listOf(item("a"), item("b"))
+
+        assertEquals(0, shortsStartIndex(items, null))
+        assertEquals(0, shortsStartIndex(items, item("missing")))
+        assertEquals(0, shortsStartIndex(emptyList(), item("a")))
     }
 }

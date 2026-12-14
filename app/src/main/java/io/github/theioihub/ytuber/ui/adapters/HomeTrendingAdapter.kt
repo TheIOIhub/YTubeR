@@ -67,11 +67,23 @@ fun buildHomeTrendingItems(
 }
 
 /**
+ * Span size of a trending item within the grid: videos take one column,
+ * Shorts shelves always span the whole grid. Returning the grid's own
+ * span count (instead of a resource value that can change mid-rotation
+ * while the layout manager still holds the old count) guarantees the
+ * span never exceeds what the [androidx.recyclerview.widget.GridLayoutManager]
+ * allows.
+ */
+fun homeTrendingSpanSize(item: HomeTrendingItem?, gridSpanCount: Int): Int =
+    if (item is HomeTrendingItem.Shelf) gridSpanCount.coerceAtLeast(1) else 1
+
+/**
  * Trending grid adapter for the home screen: video rows (same binding as
  * [VideoCardsAdapter]'s trending rows) plus full-width Shorts shelves.
  */
-class HomeTrendingAdapter :
-    ListAdapter<HomeTrendingItem, RecyclerView.ViewHolder>(HomeTrendingDiffCallback) {
+class HomeTrendingAdapter(
+    private val onShortClick: ((StreamItem) -> Unit)? = null
+) : ListAdapter<HomeTrendingItem, RecyclerView.ViewHolder>(HomeTrendingDiffCallback) {
 
     override fun getItemViewType(position: Int): Int =
         if (currentList[position] is HomeTrendingItem.Shelf) SHELF_TYPE else VIDEO_TYPE
@@ -79,7 +91,7 @@ class HomeTrendingAdapter :
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return if (viewType == SHELF_TYPE) {
-            ShelfViewHolder(ShortShelfRowBinding.inflate(inflater, parent, false))
+            ShelfViewHolder(ShortShelfRowBinding.inflate(inflater, parent, false), onShortClick)
         } else {
             VideoViewHolder(TrendingRowBinding.inflate(inflater, parent, false))
         }
@@ -182,11 +194,14 @@ class HomeTrendingAdapter :
 
     class VideoViewHolder(val binding: TrendingRowBinding) : RecyclerView.ViewHolder(binding.root)
 
-    class ShelfViewHolder(val binding: ShortShelfRowBinding) : RecyclerView.ViewHolder(binding.root) {
+    class ShelfViewHolder(
+        val binding: ShortShelfRowBinding,
+        onShortClick: ((StreamItem) -> Unit)?
+    ) : RecyclerView.ViewHolder(binding.root) {
         init {
             binding.shelfRV.layoutManager =
                 LinearLayoutManager(binding.shelfRV.context, RecyclerView.HORIZONTAL, false)
-            binding.shelfRV.adapter = ShortsAdapter(itemWidthDp = 88)
+            binding.shelfRV.adapter = ShortsAdapter(itemWidthDp = 88, onShortClick = onShortClick)
         }
     }
 

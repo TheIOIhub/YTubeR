@@ -14,8 +14,10 @@ import io.github.theioihub.ytuber.ui.adapters.callbacks.DiffUtilItemCallback
 import io.github.theioihub.ytuber.ui.extensions.setFormattedDuration
 import io.github.theioihub.ytuber.util.TextUtils
 
-class ShortsAdapter(private val itemWidthDp: Int? = null) :
-    ListAdapter<StreamItem, ShortsAdapter.ShortViewHolder>(DiffUtilItemCallback()) {
+class ShortsAdapter(
+    private val itemWidthDp: Int? = null,
+    private val onShortClick: ((StreamItem) -> Unit)? = null
+) : ListAdapter<StreamItem, ShortsAdapter.ShortViewHolder>(DiffUtilItemCallback()) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ShortViewHolder {
         val binding = ShortItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
@@ -37,7 +39,13 @@ class ShortsAdapter(private val itemWidthDp: Int? = null) :
             ImageHelper.loadImage(video.thumbnail, thumbnail)
 
             root.setOnClickListener {
-                NavigationHelper.navigateVideo(root.context, PlayerData(videoId))
+                // Home screens override this to open the fullscreen Shorts
+                // pager at the tapped short instead of the watch page.
+                if (onShortClick != null) {
+                    onShortClick.invoke(video)
+                } else {
+                    NavigationHelper.navigateVideo(root.context, PlayerData(videoId))
+                }
             }
         }
     }

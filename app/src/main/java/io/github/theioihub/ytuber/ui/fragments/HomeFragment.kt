@@ -1,6 +1,7 @@
 package io.github.theioihub.ytuber.ui.fragments
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
 import androidx.core.view.isGone
@@ -29,13 +30,14 @@ import io.github.theioihub.ytuber.ui.adapters.CarouselPlaylistAdapter
 import io.github.theioihub.ytuber.ui.adapters.ShortsAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import io.github.theioihub.ytuber.ui.adapters.HomeTrendingAdapter
-import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
+import io.github.theioihub.ytuber.ui.adapters.homeTrendingSpanSize
 import io.github.theioihub.ytuber.ui.adapters.VideoCardsAdapter
 import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.models.HomeViewModel
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
 import io.github.theioihub.ytuber.ui.models.SubscriptionsViewModel
 import io.github.theioihub.ytuber.ui.models.TrendsViewModel
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.carousel.CarouselLayoutManager
 import com.google.android.material.carousel.CarouselSnapHelper
 import com.google.android.material.carousel.UncontainedCarouselStrategy
@@ -55,8 +57,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val subscriptionsViewModel: SubscriptionsViewModel by activityViewModels()
     private val trendsViewModel: TrendsViewModel by activityViewModels()
 
-    private val trendingAdapter = HomeTrendingAdapter()
-    private val shortsAdapter = ShortsAdapter(itemWidthDp = 88)
+    private val trendingAdapter = HomeTrendingAdapter(onShortClick = { openShortsAt(it) })
+    private val shortsAdapter = ShortsAdapter(
+        itemWidthDp = 88,
+        onShortClick = { openShortsAt(it) }
+    )
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
     private val watchingAdapter = VideoCardsAdapter(columnWidthDp = 250f)
     private val bookmarkAdapter = CarouselPlaylistAdapter(PlaylistType.PUBLIC)
@@ -85,15 +90,16 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         playlistsSnapHelper.attachToRecyclerView(binding.playlistsRV)
 
         binding.trendingRV.adapter = trendingAdapter
-        (binding.trendingRV.layoutManager as? GridLayoutManager)?.spanSizeLookup =
-            object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int): Int =
-                    if (trendingAdapter.currentList.getOrNull(position) is HomeTrendingItem.Shelf) {
-                        resources.getInteger(R.integer.home_span_count)
-                    } else {
-                        1
-                    }
-            }
+        (binding.trendingRV.layoutManager as? GridLayoutManager)?.let { trendingLayoutManager ->
+            trendingLayoutManager.spanSizeLookup =
+                object : GridLayoutManager.SpanSizeLookup() {
+                    override fun getSpanSize(position: Int): Int =
+                        homeTrendingSpanSize(
+                            trendingAdapter.currentList.getOrNull(position),
+                            trendingLayoutManager.spanCount
+                        )
+                }
+        }
         binding.shortsRV.adapter = shortsAdapter
         binding.featuredRV.adapter = feedAdapter
         binding.bookmarksRV.adapter = bookmarkAdapter
@@ -214,6 +220,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+
+        // The activity handles orientation changes without recreation, so
+        // the XML-inflated span count would stay at the inflation-time
+        // value (e.g. 1 in portrait) after rotating to landscape (e.g.
+        // entering player fullscreen). Sync it with the new orientation.
+        val trendingLayoutManager =
+            _binding?.trendingRV?.layoutManager as? GridLayoutManager ?: return
+        trendingLayoutManager.spanCount = resources.getInteger(R.integer.home_span_count)
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -257,6 +275,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         makeVisible(binding.trendingRV, binding.trendingTV)
         submitTrendingDisplayList()
+    }
+
+    /**
+     * Opens the fullscreen Shorts pager (the Shorts tab) starting at the
+     * short tapped on the home screen, instead of the regular watch page.
+     */
+    private fun openShortsAt(item: StreamItem) {
+        sharedShortsViewModel.requestStartShort(item)
+        // Selecting the bottom-nav item runs the same tab navigation as a
+        // user tap on the Shorts tab.
+        requireActivity().findViewById<BottomNavigationView>(R.id.bottomNav)
+            .selectedItemId = R.id.shortsFragment
     }
 
     private fun showShorts(shortItems: List<StreamItem>?) {

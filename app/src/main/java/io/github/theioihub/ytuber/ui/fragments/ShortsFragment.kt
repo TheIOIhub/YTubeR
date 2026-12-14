@@ -30,6 +30,7 @@ import io.github.theioihub.ytuber.util.DefaultTrackSelectorWithAudioQualitySuppo
 import io.github.theioihub.ytuber.parcelable.PlayerData
 import io.github.theioihub.ytuber.ui.adapters.ShortsPagerAdapter
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
+import io.github.theioihub.ytuber.ui.models.shortsStartIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -133,9 +134,15 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
             shortsAdapter.submitList(items)
             updateEmptyState()
             if (!items.isNullOrEmpty() && !playbackStarted) {
+                // Start at the short tapped on the home screen when one was
+                // requested, otherwise at the first item of the feed.
+                val startIndex = shortsStartIndex(
+                    items,
+                    shortsViewModel.consumePendingStartShort()
+                )
                 playbackStarted = true
-                binding.shortsPager.setCurrentItem(0, false)
-                binding.shortsPager.post { playPage(0) }
+                binding.shortsPager.setCurrentItem(startIndex, false)
+                binding.shortsPager.post { playPage(startIndex) }
             }
         }
         binding.refreshLayout.setOnChildScrollUpCallback { _, child ->
