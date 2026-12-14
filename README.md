@@ -36,6 +36,14 @@ Added in YTubeR 0.2:
 - Shorts tab is now a full-screen player like the official app: a short plays
   immediately, swipe up/down moves between shorts, tap pauses/resumes
 
+Added in YTubeR 0.2.1:
+
+- "All" is the default trending category on Home (mixed feed from all categories)
+- Shorts shelves are also inserted into the trending feed after every 5 videos,
+  with different thumbnails in each block
+- Shorts feed draws from more channels in shuffled order and supports pull-to-refresh
+- Release builds are now signed with the project release key
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
