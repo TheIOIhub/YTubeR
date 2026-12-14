@@ -54,9 +54,12 @@ interface MediaServiceRepository {
 }
 
 enum class TrendingCategory(@StringRes val titleRes: Int) {
+    ALL(R.string.all),
     GAMING(R.string.gaming),
     TRAILERS(R.string.trailers),
     PODCASTS(R.string.podcasts),
     MUSIC(R.string.music),
     LIVE(R.string.live)
 }
+
+val DEFAULT_TRENDING_CATEGORY = TrendingCategory.ALL

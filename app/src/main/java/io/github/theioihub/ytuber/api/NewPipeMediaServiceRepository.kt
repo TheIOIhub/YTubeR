@@ -260,6 +260,7 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
     // see https://github.com/TeamNewPipe/NewPipeExtractor/tree/dev/extractor/src/main/java/org/schabi/newpipe/extractor/services/youtube/extractors/kiosk
     private val trendingCategories = TrendingCategory.entries.associate {
         when (it) {
+            TrendingCategory.ALL -> it to "trending"
             TrendingCategory.GAMING -> it to "trending_gaming"
             TrendingCategory.TRAILERS -> it to "trending_movies_and_shows"
             TrendingCategory.PODCASTS -> it to "trending_podcasts_episodes"

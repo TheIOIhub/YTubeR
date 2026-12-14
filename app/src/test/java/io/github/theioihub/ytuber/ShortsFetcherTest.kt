@@ -1,6 +1,8 @@
 package io.github.theioihub.ytuber
 
+import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.ShortsSourceKind
+import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.mergeShortPages
 import io.github.theioihub.ytuber.api.obj.PipedStream
 import io.github.theioihub.ytuber.api.obj.StreamItem
@@ -82,6 +84,12 @@ class ShortsFetcherTest {
         assertEquals(false, shouldAttachShortsPage(1, 2, 5, 5, isStarted = true))
         assertEquals(false, shouldAttachShortsPage(2, 2, 4, 5, isStarted = true))
         assertEquals(false, shouldAttachShortsPage(2, 2, 5, 5, isStarted = false))
+    }
+
+    @Test
+    fun `ALL is the first and default trending category`() {
+        assertEquals(TrendingCategory.ALL, TrendingCategory.entries.first())
+        assertEquals(TrendingCategory.ALL, DEFAULT_TRENDING_CATEGORY)
     }
 
     @Test

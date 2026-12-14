@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.R
+import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.obj.Playlists
@@ -149,7 +150,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.trendingCategory.setOnClickListener {
             val currentTrendingCategoryPref = PreferenceHelper.getString(
                 PreferenceKeys.TRENDING_CATEGORY,
-                TrendingCategory.GAMING.name
+                DEFAULT_TRENDING_CATEGORY.name
             ).let { categoryName -> trendingCategories.first { it.name == categoryName } }
 
             val categories = trendingCategories.map { category ->
@@ -278,7 +279,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 trendingNextPage = result?.nextPage
                 result?.streams.orEmpty()
             } else {
-                val query = category.name.lowercase()
+                val query = if (category == TrendingCategory.ALL) "trending" else category.name.lowercase()
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         if (!trendingSearchStarted) {

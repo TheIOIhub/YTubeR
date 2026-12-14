@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.PlaylistsHelper
 import io.github.theioihub.ytuber.api.SubscriptionHelper
@@ -88,7 +89,7 @@ class HomeViewModel : ViewModel() {
         val region = PreferenceHelper.getTrendingRegion(context)
         val category = PreferenceHelper.getString(
             PreferenceKeys.TRENDING_CATEGORY,
-            TrendingCategory.GAMING.name
+            DEFAULT_TRENDING_CATEGORY.name
         ).let { TrendingCategory.valueOf(it) }
 
         val result = withContext(Dispatchers.IO) {
