@@ -79,6 +79,31 @@ Install on a connected device:
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
+### Release workflow
+
+1. **Test build first.** Build the debug APK (above) and install it on the
+   connected phone for on-device testing.
+   Note: if a release-signed build is already installed, a debug-signed APK
+   will not install over it (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). In that
+   case use the signed release build for test installs too — it updates in
+   place and keeps app data:
+
+   ```powershell
+   .\gradlew.bat assembleRelease
+   adb install -r app\build\outputs\apk\release\app-release.apk
+   ```
+
+2. **Wait for confirmation.** Only after the changes are confirmed working
+   on the device:
+3. **Release.** Bump `versionCode`/`versionName`, push, build the signed
+   release APK, and publish a GitHub Release with it attached (renamed to
+   `YTubeR-<version>.apk`):
+
+   ```powershell
+   .\gradlew.bat assembleRelease
+   gh release create v<version> --title "YTubeR <version>" YTubeR-<version>.apk
+   ```
+
 Release builds use a signing keystore kept **outside** this repository
 (`keystore.properties` next to `build.gradle.kts`, see upstream's
 `signingConfigs` handling). Never commit keystores or passwords.
