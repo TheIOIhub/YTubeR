@@ -33,6 +33,8 @@ import io.github.theioihub.ytuber.helpers.PlayerHelper
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.util.DefaultTrackSelectorWithAudioQualitySupport
 import java.util.Locale
+import io.github.theioihub.ytuber.obj.bottomsheetitem.BottomSheetItem
+import io.github.theioihub.ytuber.obj.bottomsheetitem.BottomSheetItemTitle
 import io.github.theioihub.ytuber.parcelable.PlayerData
 import io.github.theioihub.ytuber.ui.adapters.ShortsPagerAdapter
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
@@ -363,17 +365,28 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
 
     override fun onDislikeClick(item: StreamItem) = Unit
 
-    override fun onMoreClick(item: StreamItem) {
+    override fun onSettingsClick(item: StreamItem) {
         val key = channelKey(item)
-        if (key.isBlank()) return
-        val baseBottomSheet = BaseBottomSheet()
-        baseBottomSheet.setTitle(item.uploaderName)
-        baseBottomSheet.setSimpleItems(
-            listOf(getString(R.string.dont_recommend_channel)),
-            preselectedItem = null
-        ) {
-            blockChannelFromShorts(item, key)
+        val items = mutableListOf<BottomSheetItem>()
+        val actions = mutableListOf<() -> Unit>()
+
+        items += BottomSheetItem(
+            BottomSheetItemTitle.StringResource(R.string.audio_track),
+            R.drawable.ic_volume_up
+        )
+        actions += { showAudioTrackSheet(item) }
+
+        if (key.isNotBlank()) {
+            items += BottomSheetItem(
+                BottomSheetItemTitle.StringResource(R.string.dont_recommend_channel),
+                R.drawable.ic_eye_crossed_out
+            )
+            actions += { blockChannelFromShorts(item, key) }
         }
+
+        val baseBottomSheet = BaseBottomSheet()
+        baseBottomSheet.setTitle(getString(R.string.settings))
+        baseBottomSheet.setItems(items) { index -> actions[index]() }
         baseBottomSheet.show(childFragmentManager)
     }
 
@@ -407,7 +420,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         }
     }
 
-    override fun onAudioClick(item: StreamItem) {
+    private fun showAudioTrackSheet(item: StreamItem) {
         val exoPlayer = player ?: return
         val selector = trackSelector ?: return
         val context = requireContext()
