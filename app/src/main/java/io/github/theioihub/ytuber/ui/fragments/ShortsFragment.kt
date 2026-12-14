@@ -20,6 +20,8 @@ import androidx.viewpager2.widget.ViewPager2
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.SubscriptionHelper
+import io.github.theioihub.ytuber.api.channelKey
+import io.github.theioihub.ytuber.api.filterBlockedChannels
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.constants.PreferenceKeys
@@ -36,6 +38,7 @@ import io.github.theioihub.ytuber.ui.adapters.ShortsPagerAdapter
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
 import io.github.theioihub.ytuber.ui.models.shortsStartIndex
 import io.github.theioihub.ytuber.ui.sheets.BaseBottomSheet
+import io.github.theioihub.ytuber.ui.sheets.showChannelBlockedSnackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -158,13 +161,17 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         })
 
         shortsViewModel.shorts.observe(viewLifecycleOwner) { items ->
-            shortsAdapter.submitList(items)
+            val visibleItems = filterBlockedChannels(
+                items.orEmpty(),
+                PreferenceHelper.getBlockedChannelKeys()
+            )
+            shortsAdapter.submitList(visibleItems)
             updateEmptyState()
-            if (!items.isNullOrEmpty() && !playbackStarted) {
+            if (visibleItems.isNotEmpty() && !playbackStarted) {
                 // Start at the short tapped on the home screen when one was
                 // requested, otherwise at the first item of the feed.
                 val startIndex = shortsStartIndex(
-                    items,
+                    visibleItems,
                     shortsViewModel.consumePendingStartShort()
                 )
                 playbackStarted = true
@@ -346,9 +353,8 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     }
 
     private fun updateEmptyState() {
-        val items = shortsViewModel.shorts.value
         val isLoading = shortsViewModel.isLoading.value == true
-        binding.emptyText.isVisible = !isLoading && items.isNullOrEmpty()
+        binding.emptyText.isVisible = !isLoading && shortsAdapter.itemCount == 0
     }
 
     // Like/dislike visuals are toggled by the adapter itself; no account API
@@ -356,6 +362,50 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     override fun onLikeClick(item: StreamItem) = Unit
 
     override fun onDislikeClick(item: StreamItem) = Unit
+
+    override fun onMoreClick(item: StreamItem) {
+        val key = channelKey(item)
+        if (key.isBlank()) return
+        val baseBottomSheet = BaseBottomSheet()
+        baseBottomSheet.setTitle(item.uploaderName)
+        baseBottomSheet.setSimpleItems(
+            listOf(getString(R.string.dont_recommend_channel)),
+            preselectedItem = null
+        ) {
+            blockChannelFromShorts(item, key)
+        }
+        baseBottomSheet.show(childFragmentManager)
+    }
+
+    private fun blockChannelFromShorts(item: StreamItem, key: String) {
+        val binding = _binding ?: return
+        PreferenceHelper.blockChannel(key, item.uploaderName)
+
+        val previousItems = shortsAdapter.currentList.toList()
+        val currentPosition = binding.shortsPager.currentItem
+        val filteredItems = filterBlockedChannels(previousItems, setOf(key))
+        shortsAdapter.submitList(filteredItems) {
+            if (filteredItems.isEmpty()) {
+                playbackStarted = false
+                player?.pause()
+                player?.clearMediaItems()
+                updateEmptyState()
+            } else {
+                val position = minOf(currentPosition, filteredItems.size - 1).coerceAtLeast(0)
+                binding.shortsPager.setCurrentItem(position, false)
+                binding.shortsPager.post { playPage(position) }
+            }
+        }
+
+        showChannelBlockedSnackbar(binding.root, key, item.uploaderName) {
+            PreferenceHelper.unblockChannel(key)
+            shortsAdapter.submitList(previousItems) {
+                val position = minOf(currentPosition, previousItems.size - 1).coerceAtLeast(0)
+                binding.shortsPager.setCurrentItem(position, false)
+                binding.shortsPager.post { playPage(position) }
+            }
+        }
+    }
 
     override fun onAudioClick(item: StreamItem) {
         val exoPlayer = player ?: return

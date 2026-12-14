@@ -52,4 +52,9 @@ sealed class VideoBottomSheetItem(
         titleStringRes = R.string.share,
         drawableRes = R.drawable.ic_share,
     )
+
+    data object DontRecommendChannel : VideoBottomSheetItem(
+        titleStringRes = R.string.dont_recommend_channel,
+        drawableRes = R.drawable.ic_eye_crossed_out,
+    )
 }

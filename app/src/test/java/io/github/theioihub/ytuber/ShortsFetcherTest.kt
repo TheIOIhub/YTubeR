@@ -15,6 +15,7 @@ import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.selectShorts
 import io.github.theioihub.ytuber.api.selectShortsSourceKind
 import io.github.theioihub.ytuber.api.channelKey
+import io.github.theioihub.ytuber.api.filterBlockedChannels
 import io.github.theioihub.ytuber.api.groupShortsByChannel
 import io.github.theioihub.ytuber.api.interleaveByChannel
 import io.github.theioihub.ytuber.api.rotateGroupsForBoundary
@@ -309,6 +310,33 @@ class ShortsFetcherTest {
         val items = listOf(item("a"), item("b"), item("c"))
 
         assertEquals(1, shortsStartIndex(items, item("b")))
+    }
+
+    @Test
+    fun `filterBlockedChannels drops items from blocked channels by normalized key`() {
+        val items = listOf(
+            item("a1", channelId = "UC1"),
+            item("b1", channelId = "UC2"),
+            item("a2", channelId = "UC1")
+        )
+
+        val filtered = filterBlockedChannels(items, setOf("UC1"))
+
+        assertEquals(listOf("b1"), filtered.map { it.url?.substringAfter("=") })
+    }
+
+    @Test
+    fun `filterBlockedChannels keeps items with blank channel identity`() {
+        val unidentified = StreamItem(url = "/watch?v=x", type = StreamItem.TYPE_STREAM)
+
+        assertEquals(
+            listOf(unidentified),
+            filterBlockedChannels(listOf(unidentified), setOf("UC1"))
+        )
+        assertEquals(
+            listOf(unidentified),
+            filterBlockedChannels(listOf(unidentified), setOf(""))
+        )
     }
 
     @Test

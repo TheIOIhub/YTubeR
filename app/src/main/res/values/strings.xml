@@ -321,6 +321,11 @@
     <string name="notification_time_summary">Limit the time span in which stream notifications are shown</string>
     <string name="layout">Layout</string>
     <string name="audio_track">Audio track</string>
+    <string name="dont_recommend_channel">Don\'t recommend channel</string>
+    <string name="blocked_channels">Blocked channels</string>
+    <string name="channel_blocked">%1$s blocked</string>
+    <string name="no_blocked_channels">No blocked channels</string>
+    <string name="blocked_channels_hint">Tap a channel to unblock it</string>
     <string name="unsupported_file_format">Unsupported file format: %1$s</string>
     <string name="auto_quality">Auto</string>
     <string name="trends">Trends</string>

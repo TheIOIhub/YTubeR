@@ -77,12 +77,37 @@ class GeneralSettings : BasePreferenceFragment() {
             showResetDialog()
             true
         }
+
+        val blockedChannels = findPreference<Preference>(PreferenceKeys.BLOCKED_CHANNELS_MANAGE)
+        blockedChannels?.setOnPreferenceClickListener {
+            showBlockedChannelsDialog()
+            true
+        }
     }
 
     override fun onDisplayPreferenceDialog(preference: Preference) {
         if (preference.key == "language" && LocaleHelper.isPerAppLocaleSettingSupported()) return
 
         super.onDisplayPreferenceDialog(preference)
+    }
+
+    private fun showBlockedChannelsDialog() {
+        val blocked = PreferenceHelper.getBlockedChannels()
+        if (blocked.isEmpty()) {
+            context?.toastFromMainThread(getString(R.string.no_blocked_channels))
+            return
+        }
+        val entries = blocked.entries
+            .sortedBy { it.value.ifBlank { it.key }.lowercase() }
+        val names = entries.map { it.value.ifBlank { it.key } }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.blocked_channels)
+            .setMessage(R.string.blocked_channels_hint)
+            .setItems(names) { _, which ->
+                PreferenceHelper.unblockChannel(entries[which].key)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun showResetDialog() {

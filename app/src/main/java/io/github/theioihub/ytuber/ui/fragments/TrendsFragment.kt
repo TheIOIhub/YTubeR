@@ -18,6 +18,7 @@ import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.TrendingCategory
+import io.github.theioihub.ytuber.api.filterBlockedChannels
 import io.github.theioihub.ytuber.constants.IntentData
 import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.databinding.FragmentTrendsBinding
@@ -146,7 +147,12 @@ class TrendsContentFragment : DynamicLayoutManagerFragment(R.layout.fragment_tre
 
             toggleLoadingIndicator(false)
 
-            adapter.submitList(videos.streams)
+            adapter.submitList(
+                filterBlockedChannels(
+                    videos.streams,
+                    PreferenceHelper.getBlockedChannelKeys()
+                )
+            )
 
             val trendingRegion = PreferenceHelper.getTrendingRegion(requireContext())
             if (videos.streams.isEmpty() && (videos.region == trendingRegion)) {

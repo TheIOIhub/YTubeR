@@ -266,6 +266,11 @@
     <string name="notification_time">Обмежити час сповіщень</string>
     <string name="layout">Вигляд</string>
     <string name="audio_track">Звукова доріжка</string>
+    <string name="dont_recommend_channel">Не рекомендувати канал</string>
+    <string name="blocked_channels">Заблоковані канали</string>
+    <string name="channel_blocked">Канал заблоковано: %1$s</string>
+    <string name="no_blocked_channels">Немає заблокованих каналів</string>
+    <string name="blocked_channels_hint">Натисніть на канал, щоб розблокувати</string>
     <string name="auto_quality">Авто</string>
     <string name="featured">Популярні</string>
     <string name="trending">Що зараз у тренді</string>

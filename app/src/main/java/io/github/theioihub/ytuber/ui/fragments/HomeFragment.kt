@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
+import io.github.theioihub.ytuber.api.filterBlockedChannels
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.obj.Playlists
 import io.github.theioihub.ytuber.api.obj.StreamItem
@@ -292,15 +293,26 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun showShorts(shortItems: List<StreamItem>?) {
         if (shortItems.isNullOrEmpty()) return
 
-        shortsPool = shortItems
+        shortsPool = filterBlockedChannels(
+            shortItems,
+            PreferenceHelper.getBlockedChannelKeys()
+        )
         makeVisible(binding.shortsTV, binding.shortsRV)
-        shortsAdapter.submitList(shortItems.take(8))
+        shortsAdapter.submitList(shortsPool.take(8))
         submitTrendingDisplayList()
     }
 
     private fun submitTrendingDisplayList() {
+        val visibleItems = filterBlockedChannels(
+            allTrendingItems,
+            PreferenceHelper.getBlockedChannelKeys()
+        )
         trendingAdapter.submitList(
-            buildHomeTrendingItems(allTrendingItems, trendingShownCount, shortsPool)
+            buildHomeTrendingItems(
+                visibleItems,
+                minOf(trendingShownCount, visibleItems.size),
+                shortsPool
+            )
         )
     }
 

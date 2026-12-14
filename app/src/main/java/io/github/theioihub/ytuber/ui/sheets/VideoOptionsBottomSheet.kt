@@ -1,11 +1,13 @@
 package io.github.theioihub.ytuber.ui.sheets
 
 import android.os.Bundle
+import android.view.View
 import androidx.core.os.bundleOf
 import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.NavHostFragment
 import io.github.theioihub.ytuber.R
+import io.github.theioihub.ytuber.api.channelKey
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.WatchHistoryEntryMetadata
 import io.github.theioihub.ytuber.constants.IntentData
@@ -28,6 +30,7 @@ import io.github.theioihub.ytuber.ui.dialogs.AddToPlaylistDialog
 import io.github.theioihub.ytuber.ui.fragments.SubscriptionsFragment
 import io.github.theioihub.ytuber.util.PlayingQueue
 import io.github.theioihub.ytuber.util.PlayingQueueMode
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -133,6 +136,16 @@ class VideoOptionsBottomSheet : BaseBottomSheet() {
                 )
             }
 
+            VideoBottomSheetItem.DontRecommendChannel -> {
+                val key = channelKey(streamItem)
+                if (key.isNotBlank()) {
+                    PreferenceHelper.blockChannel(key, streamItem.uploaderName)
+                    activity?.findViewById<View>(android.R.id.content)?.let { anchor ->
+                        showChannelBlockedSnackbar(anchor, key, streamItem.uploaderName)
+                    }
+                }
+            }
+
             VideoBottomSheetItem.MarkAsUnwatched -> {
                 withContext(Dispatchers.IO) {
                     try {
@@ -163,6 +176,7 @@ class VideoOptionsBottomSheet : BaseBottomSheet() {
             add(VideoBottomSheetItem.AddToPlaylist)
             if (!streamItem.isLive) add(VideoBottomSheetItem.Download)
             add(VideoBottomSheetItem.Share)
+            add(VideoBottomSheetItem.DontRecommendChannel)
         }
 
         setItems(optionsList) { which ->
@@ -225,4 +239,20 @@ class VideoOptionsBottomSheet : BaseBottomSheet() {
         const val VIDEO_OPTIONS_SHEET_REQUEST_KEY = "video_options_sheet_request_key"
         const val IS_VIDEO_WATCHED = "isVideoWatched"
     }
+}
+
+/** Confirms a channel block with an undo action that unblocks it again. */
+fun showChannelBlockedSnackbar(
+    anchor: View,
+    channelKey: String,
+    channelName: String?,
+    onUndo: () -> Unit = { PreferenceHelper.unblockChannel(channelKey) }
+) {
+    val context = anchor.context
+    val displayName = channelName?.takeIf { it.isNotBlank() } ?: channelKey
+    Snackbar
+        .make(anchor, context.getString(R.string.channel_blocked, displayName), Snackbar.LENGTH_LONG)
+        .setDuration(10_000)
+        .setAction(R.string.undo) { onUndo() }
+        .show()
 }

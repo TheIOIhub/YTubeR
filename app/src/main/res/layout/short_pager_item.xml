@@ -33,6 +33,18 @@
         tools:visibility="visible" />
 
     <ImageButton
+        android:id="@+id/moreBtn"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="62dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/settings"
+        android:src="@drawable/ic_more_vert"
+        app:tint="@android:color/white" />
+
+    <ImageButton
         android:id="@+id/audioBtn"
         android:layout_width="48dp"
         android:layout_height="48dp"

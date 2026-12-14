@@ -92,6 +92,12 @@
     <PreferenceCategory app:title="@string/misc">
 
         <Preference
+            android:icon="@drawable/ic_eye_crossed_out"
+            app:key="blocked_channels_manage"
+            app:summary="@string/blocked_channels_hint"
+            app:title="@string/blocked_channels" />
+
+        <Preference
             android:icon="@drawable/ic_reset"
             app:key="reset_settings"
             app:title="@string/reset" />

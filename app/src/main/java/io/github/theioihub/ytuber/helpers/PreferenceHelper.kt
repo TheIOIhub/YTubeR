@@ -315,6 +315,43 @@ object PreferenceHelper {
         return getIgnorableNotificationChannels().any { it == channelId }
     }
 
+    /**
+     * Blocked ("don't recommend") channels as key → display name. Stored as
+     * `key\tname` entries joined by newlines.
+     */
+    fun getBlockedChannels(): Map<String, String> =
+        getString(PreferenceKeys.BLOCKED_CHANNELS, "")
+            .lineSequence()
+            .mapNotNull { line ->
+                val parts = line.split("\t", limit = 2)
+                parts.firstOrNull()?.takeIf { it.isNotBlank() }?.let { key ->
+                    key to parts.getOrNull(1).orEmpty()
+                }
+            }
+            .toMap()
+
+    fun getBlockedChannelKeys(): Set<String> = getBlockedChannels().keys
+
+    fun blockChannel(channelKey: String, channelName: String?) {
+        if (channelKey.isBlank()) return
+        val blocked = getBlockedChannels().toMutableMap()
+        blocked[channelKey] = channelName.orEmpty()
+        putString(
+            PreferenceKeys.BLOCKED_CHANNELS,
+            blocked.entries.joinToString("\n") { (key, name) -> "$key\t$name" }
+        )
+    }
+
+    fun unblockChannel(channelKey: String) {
+        val blocked = getBlockedChannels().toMutableMap()
+        if (blocked.remove(channelKey) != null) {
+            putString(
+                PreferenceKeys.BLOCKED_CHANNELS,
+                blocked.entries.joinToString("\n") { (key, name) -> "$key\t$name" }
+            )
+        }
+    }
+
     fun toggleIgnorableNotificationChannel(channelId: String) {
         val ignorableChannels = getIgnorableNotificationChannels().toMutableList()
         if (ignorableChannels.contains(channelId)) {

@@ -3,6 +3,7 @@ package io.github.theioihub.ytuber.api
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.extensions.toID
+import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
 import io.github.theioihub.ytuber.repo.FeedRefresh
 import kotlinx.coroutines.async
@@ -57,6 +58,19 @@ fun channelKey(item: StreamItem): String {
     if (!urlId.isNullOrBlank()) return urlId
     return item.uploaderName?.trim()?.lowercase() ?: ""
 }
+
+/** Whether [item]'s channel is in [blockedKeys] (blank keys are never blocked). */
+fun isBlockedChannel(item: StreamItem, blockedKeys: Set<String>): Boolean {
+    val key = channelKey(item)
+    return key.isNotBlank() && key in blockedKeys
+}
+
+/** Drops items whose channel is blocked; identity-less items are kept. */
+fun filterBlockedChannels(
+    items: List<StreamItem>,
+    blockedKeys: Set<String>
+): List<StreamItem> =
+    if (blockedKeys.isEmpty()) items else items.filterNot { isBlockedChannel(it, blockedKeys) }
 
 /**
  * Groups [items] by [channelKey] in encounter order, capping each group at
@@ -119,7 +133,8 @@ data class ShortsPage(
 private data class ChannelShortsResult(
     val tabData: String,
     val items: List<StreamItem>,
-    val nextPage: String?
+    val nextPage: String?,
+    val channelKey: String = ""
 )
 
 /**
@@ -151,10 +166,12 @@ object ShortsFetcher {
     suspend fun fetchFirstPage(): ShortsPage {
         val repository = MediaServiceRepository.instance
 
+        val blockedKeys = PreferenceHelper.getBlockedChannelKeys()
+
         val feedShorts = withTimeoutOrNull(10_000) {
             runCatching { SubscriptionHelper.getFeed(FeedRefresh.Automatically) }
                 .getOrNull().orEmpty()
-        }?.let { selectShorts(it) }.orEmpty()
+        }?.let { filterBlockedChannels(selectShorts(it), blockedKeys) }.orEmpty()
 
         val seedResults = coroutineScope {
             SEED_CHANNEL_NAMES.shuffled().map { name ->
@@ -162,6 +179,10 @@ object ShortsFetcher {
                     runCatching { fetchChannelShorts(repository, name) }.getOrNull()
                 }
             }.awaitAll().filterNotNull()
+        }.filter { result ->
+            result.channelKey !in blockedKeys
+        }.map { result ->
+            result.copy(items = filterBlockedChannels(result.items, blockedKeys))
         }
 
         // One queue per channel across both sources, so subscription shorts
@@ -218,12 +239,15 @@ object ShortsFetcher {
             }.awaitAll()
         }
 
+        val blockedKeys = PreferenceHelper.getBlockedChannelKeys()
         val successes = results.mapNotNull { (tabData, pair) ->
             pair.second?.let { tabData to it }
         }
         val lastChannelKey = page.items.lastOrNull()?.let(::channelKey) ?: ""
         val batchGroups = rotateGroupsForBoundary(
-            successes.map { it.second.first },
+            successes.map { (_, fetched) ->
+                filterBlockedChannels(fetched.first, blockedKeys)
+            },
             lastChannelKey
         )
         val items = mergeShortPages(emptyList(), interleaveByChannel(batchGroups))
@@ -244,16 +268,20 @@ object ShortsFetcher {
         channelName: String
     ): ChannelShortsResult? {
         val cachedData = synchronized(tabDataCache) { tabDataCache[channelName] }
-        val tabData = cachedData ?: resolveShortsTabData(repository, channelName)?.also { data ->
-            synchronized(tabDataCache) { tabDataCache[channelName] = data }
-        } ?: return null
+        val (tabData, resolvedKey) = if (cachedData != null) {
+            cachedData to ""
+        } else {
+            resolveShortsTabData(repository, channelName)?.also { (data, _) ->
+                synchronized(tabDataCache) { tabDataCache[channelName] = data }
+            } ?: return null
+        }
 
         val (items, nextPage) = try {
             fetchChannelTabItems(repository, tabData, nextPage = null, limit = ITEMS_PER_CHANNEL)
         } catch (e: Exception) {
             // Cached tab token may have expired: evict, re-resolve once, retry.
             synchronized(tabDataCache) { tabDataCache.remove(channelName) }
-            val freshData = resolveShortsTabData(repository, channelName) ?: throw e
+            val (freshData, freshKey) = resolveShortsTabData(repository, channelName) ?: throw e
             synchronized(tabDataCache) { tabDataCache[channelName] = freshData }
             val (freshItems, freshNextPage) = fetchChannelTabItems(
                 repository,
@@ -261,9 +289,15 @@ object ShortsFetcher {
                 nextPage = null,
                 limit = ITEMS_PER_CHANNEL
             )
-            return ChannelShortsResult(freshData, freshItems, freshNextPage)
+            val key = freshKey.ifBlank {
+                freshItems.firstOrNull()?.let(::channelKey).orEmpty()
+            }
+            return ChannelShortsResult(freshData, freshItems, freshNextPage, key)
         }
-        return ChannelShortsResult(tabData, items, nextPage)
+        val channelKey = resolvedKey.ifBlank {
+            items.firstOrNull()?.let(::channelKey).orEmpty()
+        }
+        return ChannelShortsResult(tabData, items, nextPage, channelKey)
     }
 
     private suspend fun fetchChannelTabItems(
@@ -278,19 +312,21 @@ object ShortsFetcher {
         return items to tab.nextpage
     }
 
+    /** Returns the channel's Shorts tab data paired with its normalized channel key. */
     private suspend fun resolveShortsTabData(
         repository: MediaServiceRepository,
         channelName: String
-    ): String? {
+    ): Pair<String, String>? {
         val search = repository.getSearchResults(channelName, "channels")
         val channelItem = search.items.firstOrNull { it.type == StreamItem.TYPE_CHANNEL }
             ?: return null
         val identifier = channelItem.url.toChannelIdentifier() ?: return null
 
         val channel = repository.getChannel(identifier)
-        return channel.tabs.firstOrNull {
+        val tabData = channel.tabs.firstOrNull {
             it.name.equals("shorts", ignoreCase = true) && it.data.isNotEmpty()
-        }?.data
+        }?.data ?: return null
+        return tabData to channelItem.url.trim().toID()
     }
 
     private fun String.toChannelIdentifier(): ChannelIdentifier? {

@@ -2,16 +2,20 @@ package io.github.theioihub.ytuber.ui.adapters
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.os.bundleOf
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.api.obj.StreamItem
+import io.github.theioihub.ytuber.constants.IntentData
 import io.github.theioihub.ytuber.databinding.ShortItemBinding
 import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.helpers.ImageHelper
 import io.github.theioihub.ytuber.helpers.NavigationHelper
 import io.github.theioihub.ytuber.parcelable.PlayerData
 import io.github.theioihub.ytuber.ui.adapters.callbacks.DiffUtilItemCallback
+import io.github.theioihub.ytuber.ui.base.BaseActivity
 import io.github.theioihub.ytuber.ui.extensions.setFormattedDuration
+import io.github.theioihub.ytuber.ui.sheets.VideoOptionsBottomSheet
 import io.github.theioihub.ytuber.util.TextUtils
 
 class ShortsAdapter(
@@ -46,6 +50,14 @@ class ShortsAdapter(
                 } else {
                     NavigationHelper.navigateVideo(root.context, PlayerData(videoId))
                 }
+            }
+            root.setOnLongClickListener {
+                val activity = root.context as? BaseActivity ?: return@setOnLongClickListener false
+                val sheet = VideoOptionsBottomSheet().apply {
+                    arguments = bundleOf(IntentData.streamItem to video)
+                }
+                sheet.show(activity.supportFragmentManager, VideoOptionsBottomSheet::class.java.name)
+                true
             }
         }
     }
