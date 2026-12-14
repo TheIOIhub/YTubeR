@@ -27,7 +27,8 @@ Added / changed in YTubeR 0.1:
 - Neutral YouTube-like design: monochrome dark theme by default, icon-only
   bottom navigation, edge-to-edge video cards, single-column home feed in portrait
 - Home feed loads more videos as you scroll down
-- Shorts shelf on the home screen (4 mini previews) and a dedicated Shorts tab;
+- Shorts shelf on the home screen (4 mini previews) and a dedicated Shorts tab
+  that plays full-screen like the official app (swipe between shorts);
   shorts come from your subscription feed first, then aggregated channel Shorts tabs
 - Update checks point at this repository's releases
 
