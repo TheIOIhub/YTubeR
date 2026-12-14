@@ -67,7 +67,11 @@ data class ShortsPage(
  * Channels that fail to resolve/load are skipped individually.
  */
 object ShortsFetcher {
-    private val seedChannelNames = listOf("MrBeast", "Blender", "NBA", "National Geographic")
+    val SEED_CHANNEL_NAMES = listOf(
+        "MrBeast", "Blender", "NBA", "National Geographic",
+        "ESPN", "Red Bull", "TED", "BBC Earth",
+        "Discovery", "NASA", "MrBallen", "How Ridiculous"
+    )
     private const val ITEMS_PER_CHANNEL = 10
 
     suspend fun fetchFirstPage(): ShortsPage {
@@ -79,7 +83,7 @@ object ShortsFetcher {
         }?.let { selectShorts(it) }.orEmpty()
 
         val perChannel = coroutineScope {
-            seedChannelNames.map { name ->
+            SEED_CHANNEL_NAMES.shuffled().map { name ->
                 async {
                     runCatching { fetchChannelShorts(repository, name) }.getOrDefault(emptyList())
                 }

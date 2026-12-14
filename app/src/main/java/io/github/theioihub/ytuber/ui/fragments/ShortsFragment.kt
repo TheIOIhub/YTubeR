@@ -68,6 +68,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     private var playbackStarted = false
     private var userPaused = false
     private var currentVideoId: String? = null
+    private var refreshInFlight = false
     private val streamsCache = mutableMapOf<String, Streams>()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -136,8 +137,27 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
                 binding.shortsPager.post { playPage(binding.shortsPager.currentItem) }
             }
         }
+        binding.refreshLayout.setOnChildScrollUpCallback { _, child ->
+            child?.canScrollVertically(-1) ?: false
+        }
+        binding.refreshLayout.setOnRefreshListener {
+            streamsCache.clear()
+            loadToken++
+            loadJob?.cancel()
+            player?.pause()
+            player?.clearMediaItems()
+            userPaused = false
+            refreshInFlight = true
+            playbackStarted = false
+            shortsViewModel.loadShorts(force = true)
+        }
+
         shortsViewModel.isLoading.observe(viewLifecycleOwner) { isLoading ->
             binding.progress.isVisible = isLoading
+            if (refreshInFlight) {
+                binding.refreshLayout.isRefreshing = isLoading
+                if (!isLoading) refreshInFlight = false
+            }
             updateEmptyState()
         }
     }

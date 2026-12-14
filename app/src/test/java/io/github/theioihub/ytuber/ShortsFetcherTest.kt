@@ -154,6 +154,11 @@ class ShortsFetcherTest {
     }
 
     @Test
+    fun `seed channels cover at least twelve channels`() {
+        assertEquals(true, io.github.theioihub.ytuber.api.ShortsFetcher.SEED_CHANNEL_NAMES.size >= 12)
+    }
+
+    @Test
     fun `mergeShortPages appends only unseen videos`() {
         val merged = mergeShortPages(listOf(item("a"), item("b")), listOf(item("b"), item("c")))
 
