@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.PlaylistsHelper
-import io.github.theioihub.ytuber.api.ShortsFetcher
 import io.github.theioihub.ytuber.api.SubscriptionHelper
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.obj.Playlists
@@ -47,14 +46,12 @@ class HomeViewModel : ViewModel() {
     val bookmarks: MutableLiveData<List<PlaylistBookmark>> = MutableLiveData(null)
     val playlists: MutableLiveData<List<Playlists>> = MutableLiveData(null)
     val continueWatching: MutableLiveData<List<StreamItem>> = MutableLiveData(null)
-    val shorts: MutableLiveData<List<StreamItem>> = MutableLiveData(null)
     val isLoading: MutableLiveData<Boolean> = MutableLiveData(true)
     val loadedSuccessfully: MutableLiveData<Boolean> = MutableLiveData(false)
 
     private val sections get() = listOf(trending, feed, bookmarks, playlists, continueWatching)
 
     private var loadHomeJob: Job? = null
-    private var shortsJob: Job? = null
 
     fun loadHomeFeed(
         context: Context,
@@ -65,9 +62,6 @@ class HomeViewModel : ViewModel() {
         isLoading.value = true
 
         loadHomeJob?.cancel()
-        // Shorts load in the background and must not block the home sections.
-        shortsJob?.cancel()
-        shortsJob = viewModelScope.launch { loadShorts() }
         loadHomeJob = viewModelScope.launch {
             val result = async {
                 awaitAll(
@@ -106,13 +100,6 @@ class HomeViewModel : ViewModel() {
                 category,
                 TrendsViewModel.TrendingStreams(region, result.streams, result.nextPage)
             )
-        )
-    }
-
-    private suspend fun loadShorts() {
-        runSafely(
-            onSuccess = { shorts.updateIfChanged(it) },
-            ioBlock = { ShortsFetcher.fetchFirstPage().items }
         )
     }
 
