@@ -1,10 +1,10 @@
 name: Build and release app
 
+# Manual only until signing secrets are configured in this repo.
+# Do not re-add the `v*.*` tag trigger before then: pushing a release
+# tag would run a signed-release workflow that cannot succeed yet.
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v*.*'
 
 jobs:
   build:
