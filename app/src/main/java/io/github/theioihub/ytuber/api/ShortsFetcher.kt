@@ -127,7 +127,9 @@ data class ShortsPage(
     val query: String,
     val filter: String,
     /** Channel Shorts-tab data → token of its next page, for pagination. */
-    val channelNextPages: Map<String, String> = emptyMap()
+    val channelNextPages: Map<String, String> = emptyMap(),
+    /** SPIKE: Innertube reel continuation token (`sequenceParams` for the next page). */
+    val reelContinuation: String? = null
 )
 
 private data class ChannelShortsResult(
@@ -161,9 +163,17 @@ object ShortsFetcher {
     private const val ITEMS_PER_CHANNEL = 5
     private const val NEXT_ITEMS_PER_CHANNEL = 3
 
+    /** SPIKE: discover shorts via Innertube reel sequence; fall back on failure. */
+    private const val USE_REEL_SPIKE = true
+
     private val tabDataCache = mutableMapOf<String, String>()
 
     suspend fun fetchFirstPage(): ShortsPage {
+        if (USE_REEL_SPIKE) {
+            runCatching { ReelShortsFetcher.fetchFirstPage() }.getOrNull()
+                ?.takeIf { it.items.isNotEmpty() }
+                ?.let { return it }
+        }
         val repository = MediaServiceRepository.instance
 
         val blockedKeys = PreferenceHelper.getBlockedChannelKeys()
@@ -219,6 +229,9 @@ object ShortsFetcher {
     }
 
     suspend fun fetchNextPage(page: ShortsPage): ShortsPage {
+        if (USE_REEL_SPIKE && page.reelContinuation != null) {
+            runCatching { ReelShortsFetcher.fetchNextPage(page) }.getOrNull()?.let { return it }
+        }
         if (page.channelNextPages.isEmpty()) {
             return page.copy(items = emptyList(), channelNextPages = emptyMap())
         }

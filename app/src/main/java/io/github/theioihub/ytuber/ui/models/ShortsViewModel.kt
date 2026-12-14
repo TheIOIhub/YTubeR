@@ -67,7 +67,8 @@ class ShortsViewModel : ViewModel() {
 
     fun loadMore() {
         val page = currentPage ?: return
-        if ((page.nextPage == null && page.channelNextPages.isEmpty()) || loadJob?.isActive == true) return
+        if ((page.nextPage == null && page.channelNextPages.isEmpty() &&
+                page.reelContinuation == null) || loadJob?.isActive == true) return
 
         isLoading.value = true
         loadJob = viewModelScope.launch {
