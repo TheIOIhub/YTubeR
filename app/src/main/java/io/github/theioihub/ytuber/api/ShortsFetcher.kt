@@ -48,6 +48,24 @@ fun mergeShortPages(existing: List<StreamItem>, newPage: List<StreamItem>): List
     return result
 }
 
+/**
+ * Greedily reorders [items] so no two adjacent items come from the same
+ * channel when another channel is available, preserving relative order
+ * otherwise. Keeps a shuffled multi-channel feed from feeling repetitive.
+ */
+fun spreadChannelItems(items: List<StreamItem>): List<StreamItem> {
+    val remaining = items.toMutableList()
+    val result = mutableListOf<StreamItem>()
+    var lastChannel: String? = null
+    while (remaining.isNotEmpty()) {
+        val nextIndex = remaining.indexOfFirst { it.uploaderUrl != lastChannel }
+        val item = remaining.removeAt(if (nextIndex >= 0) nextIndex else 0)
+        result += item
+        lastChannel = item.uploaderUrl
+    }
+    return result
+}
+
 data class ShortsPage(
     val items: List<StreamItem>,
     val nextPage: String?,
@@ -62,13 +80,21 @@ data class ShortsPage(
  * with it returns nothing, and results are not flagged `isShort`), so the
  * reliable source is each channel's Shorts tab — the same data the channel
  * page shows. Shorts from the user's subscription feed are merged first
- * when available; otherwise a small set of seed channels is resolved by
- * name and their Shorts tabs are aggregated (round-robin interleaved).
+ * when available; otherwise seed channels are resolved by name and their
+ * Shorts tabs are aggregated, shuffled, and spread so adjacent items come
+ * from different channels. Resolved tab tokens are cached in-process so
+ * repeat loads cost one extractor call per channel instead of three.
  * Channels that fail to resolve/load are skipped individually.
  */
 object ShortsFetcher {
-    private val seedChannelNames = listOf("MrBeast", "Blender", "NBA", "National Geographic")
-    private const val ITEMS_PER_CHANNEL = 10
+    val SEED_CHANNEL_NAMES = listOf(
+        "MrBeast", "Blender", "NBA", "National Geographic",
+        "ESPN", "Red Bull", "TED", "BBC Earth",
+        "Discovery", "NASA", "MrBallen", "How Ridiculous"
+    )
+    private const val ITEMS_PER_CHANNEL = 5
+
+    private val tabDataCache = mutableMapOf<String, String>()
 
     suspend fun fetchFirstPage(): ShortsPage {
         val repository = MediaServiceRepository.instance
@@ -79,28 +105,16 @@ object ShortsFetcher {
         }?.let { selectShorts(it) }.orEmpty()
 
         val perChannel = coroutineScope {
-            seedChannelNames.map { name ->
+            SEED_CHANNEL_NAMES.shuffled().map { name ->
                 async {
                     runCatching { fetchChannelShorts(repository, name) }.getOrDefault(emptyList())
                 }
             }.awaitAll()
         }
 
-        val interleaved = mutableListOf<StreamItem>()
-        var index = 0
-        var added = true
-        while (added) {
-            added = false
-            for (channelItems in perChannel) {
-                channelItems.getOrNull(index)?.let {
-                    interleaved += it
-                    added = true
-                }
-            }
-            index++
-        }
+        val spread = spreadChannelItems(perChannel.flatten().shuffled())
 
-        val items = mergeShortPages(feedShorts, interleaved)
+        val items = mergeShortPages(feedShorts, spread)
         return ShortsPage(items, nextPage = null, query = "", filter = "channels")
     }
 
@@ -119,19 +133,44 @@ object ShortsFetcher {
         repository: MediaServiceRepository,
         channelName: String
     ): List<StreamItem> {
-        val search = repository.getSearchResults(channelName, "channels")
-        val channelItem = search.items.firstOrNull { it.type == StreamItem.TYPE_CHANNEL }
-            ?: return emptyList()
-        val identifier = channelItem.url.toChannelIdentifier() ?: return emptyList()
-
-        val channel = repository.getChannel(identifier)
-        val shortsTab = channel.tabs.firstOrNull {
-            it.name.equals("shorts", ignoreCase = true) && it.data.isNotEmpty()
+        val cachedData = synchronized(tabDataCache) { tabDataCache[channelName] }
+        val tabData = cachedData ?: resolveShortsTabData(repository, channelName)?.also { data ->
+            synchronized(tabDataCache) { tabDataCache[channelName] = data }
         } ?: return emptyList()
 
-        val tab = repository.getChannelTab(shortsTab.data)
+        return try {
+            fetchChannelTabItems(repository, tabData)
+        } catch (e: Exception) {
+            // Cached tab token may have expired: evict, re-resolve once, retry.
+            synchronized(tabDataCache) { tabDataCache.remove(channelName) }
+            val freshData = resolveShortsTabData(repository, channelName) ?: throw e
+            synchronized(tabDataCache) { tabDataCache[channelName] = freshData }
+            fetchChannelTabItems(repository, freshData)
+        }
+    }
+
+    private suspend fun fetchChannelTabItems(
+        repository: MediaServiceRepository,
+        tabData: String
+    ): List<StreamItem> {
+        val tab = repository.getChannelTab(tabData)
         return mergeShortPages(emptyList(), tab.content.map { it.toStreamItem() })
             .take(ITEMS_PER_CHANNEL)
+    }
+
+    private suspend fun resolveShortsTabData(
+        repository: MediaServiceRepository,
+        channelName: String
+    ): String? {
+        val search = repository.getSearchResults(channelName, "channels")
+        val channelItem = search.items.firstOrNull { it.type == StreamItem.TYPE_CHANNEL }
+            ?: return null
+        val identifier = channelItem.url.toChannelIdentifier() ?: return null
+
+        val channel = repository.getChannel(identifier)
+        return channel.tabs.firstOrNull {
+            it.name.equals("shorts", ignoreCase = true) && it.data.isNotEmpty()
+        }?.data
     }
 
     private fun String.toChannelIdentifier(): ChannelIdentifier? {

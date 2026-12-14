@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.R
+import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.obj.Playlists
@@ -26,7 +27,11 @@ import io.github.theioihub.ytuber.ui.activities.SettingsActivity
 import io.github.theioihub.ytuber.ui.adapters.CarouselPlaylist
 import io.github.theioihub.ytuber.ui.adapters.CarouselPlaylistAdapter
 import io.github.theioihub.ytuber.ui.adapters.ShortsAdapter
+import androidx.recyclerview.widget.GridLayoutManager
+import io.github.theioihub.ytuber.ui.adapters.HomeTrendingAdapter
+import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
 import io.github.theioihub.ytuber.ui.adapters.VideoCardsAdapter
+import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.models.HomeViewModel
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
 import io.github.theioihub.ytuber.ui.models.SubscriptionsViewModel
@@ -50,7 +55,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val subscriptionsViewModel: SubscriptionsViewModel by activityViewModels()
     private val trendsViewModel: TrendsViewModel by activityViewModels()
 
-    private val trendingAdapter = VideoCardsAdapter()
+    private val trendingAdapter = HomeTrendingAdapter()
     private val shortsAdapter = ShortsAdapter(itemWidthDp = 88)
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
     private val watchingAdapter = VideoCardsAdapter(columnWidthDp = 250f)
@@ -64,6 +69,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private var isLoadingMoreTrending = false
     private var trendingSearchNextPage: String? = null
     private var trendingSearchStarted = false
+    private var shortsPool: List<StreamItem> = emptyList()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentHomeBinding.bind(view)
@@ -79,6 +85,15 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         playlistsSnapHelper.attachToRecyclerView(binding.playlistsRV)
 
         binding.trendingRV.adapter = trendingAdapter
+        (binding.trendingRV.layoutManager as? GridLayoutManager)?.spanSizeLookup =
+            object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int): Int =
+                    if (trendingAdapter.currentList.getOrNull(position) is HomeTrendingItem.Shelf) {
+                        resources.getInteger(R.integer.home_span_count)
+                    } else {
+                        1
+                    }
+            }
         binding.shortsRV.adapter = shortsAdapter
         binding.featuredRV.adapter = feedAdapter
         binding.bookmarksRV.adapter = bookmarkAdapter
@@ -149,7 +164,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.trendingCategory.setOnClickListener {
             val currentTrendingCategoryPref = PreferenceHelper.getString(
                 PreferenceKeys.TRENDING_CATEGORY,
-                TrendingCategory.GAMING.name
+                DEFAULT_TRENDING_CATEGORY.name
             ).let { categoryName -> trendingCategories.first { it.name == categoryName } }
 
             val categories = trendingCategories.map { category ->
@@ -241,14 +256,22 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         trendingShownCount = minOf(TRENDING_PAGE_SIZE, allTrendingItems.size)
 
         makeVisible(binding.trendingRV, binding.trendingTV)
-        trendingAdapter.submitList(allTrendingItems.take(trendingShownCount))
+        submitTrendingDisplayList()
     }
 
     private fun showShorts(shortItems: List<StreamItem>?) {
         if (shortItems.isNullOrEmpty()) return
 
+        shortsPool = shortItems
         makeVisible(binding.shortsTV, binding.shortsRV)
         shortsAdapter.submitList(shortItems.take(8))
+        submitTrendingDisplayList()
+    }
+
+    private fun submitTrendingDisplayList() {
+        trendingAdapter.submitList(
+            buildHomeTrendingItems(allTrendingItems, trendingShownCount, shortsPool)
+        )
     }
 
     private fun loadMoreTrending() {
@@ -256,7 +279,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         if (trendingShownCount < allTrendingItems.size) {
             trendingShownCount = minOf(trendingShownCount + TRENDING_PAGE_SIZE, allTrendingItems.size)
-            trendingAdapter.submitList(allTrendingItems.take(trendingShownCount))
+            submitTrendingDisplayList()
             return
         }
 
@@ -278,7 +301,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 trendingNextPage = result?.nextPage
                 result?.streams.orEmpty()
             } else {
-                val query = category.name.lowercase()
+                val query = if (category == TrendingCategory.ALL) "trending" else category.name.lowercase()
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         if (!trendingSearchStarted) {
@@ -304,15 +327,17 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     !it.url.isNullOrBlank() && knownIds.add(it.url.orEmpty().toID())
             }
             if (newItems.isEmpty()) {
-                // Kiosk page yielded nothing new: drop its token so the next
-                // scroll falls through to the search-based continuation.
-                trendingNextPage = null
+                // Page yielded nothing new (all duplicates): keep the
+                // already-advanced next token so the next scroll continues
+                // the rotation/search instead of discarding the remaining
+                // categories. A null token (exhausted) falls through to
+                // the search continuation above on the next scroll.
                 return@launch
             }
 
             allTrendingItems.addAll(newItems)
             trendingShownCount = minOf(trendingShownCount + TRENDING_PAGE_SIZE, allTrendingItems.size)
-            trendingAdapter.submitList(allTrendingItems.take(trendingShownCount))
+            submitTrendingDisplayList()
         }
     }
 

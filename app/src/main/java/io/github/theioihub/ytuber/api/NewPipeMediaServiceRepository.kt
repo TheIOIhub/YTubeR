@@ -258,15 +258,7 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
     }
 
     // see https://github.com/TeamNewPipe/NewPipeExtractor/tree/dev/extractor/src/main/java/org/schabi/newpipe/extractor/services/youtube/extractors/kiosk
-    private val trendingCategories = TrendingCategory.entries.associate {
-        when (it) {
-            TrendingCategory.GAMING -> it to "trending_gaming"
-            TrendingCategory.TRAILERS -> it to "trending_movies_and_shows"
-            TrendingCategory.PODCASTS -> it to "trending_podcasts_episodes"
-            TrendingCategory.MUSIC -> it to "trending_music"
-            TrendingCategory.LIVE -> it to "live"
-        }
-    }
+    private val trendingCategories = TrendingCategory.entries.associate { it to it.kioskId() }
 
     override fun getTrendingCategories(): List<TrendingCategory> =
         trendingCategories.keys.toList()
@@ -277,6 +269,16 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
             .getExtractorById(trendingCategories[category], null)
 
     override suspend fun getTrending(
+        region: String,
+        category: TrendingCategory
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult =
+        if (category == TrendingCategory.ALL) {
+            getAllTrending(region)
+        } else {
+            fetchSingleTrending(region, category)
+        }
+
+    private fun fetchSingleTrending(
         region: String,
         category: TrendingCategory
     ): io.github.theioihub.ytuber.api.obj.TrendingResult {
@@ -290,7 +292,29 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
         )
     }
 
+    private fun getAllTrending(region: String): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val results = ALL_TRENDING_CATEGORIES.map { category ->
+            runCatching { fetchSingleTrending(region, category) }.getOrNull()
+        }
+        val tokens = results.map { it?.nextPage }
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+            streams = interleaveTrendingStreams(results.map { it?.streams.orEmpty() }),
+            nextPage = if (tokens.any { it != null }) encodeAllTrendingToken(0, tokens) else null
+        )
+    }
+
     override suspend fun getTrendingNextPage(
+        region: String,
+        category: TrendingCategory,
+        nextPage: String
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult =
+        if (category == TrendingCategory.ALL) {
+            getAllTrendingNextPage(region, nextPage)
+        } else {
+            fetchSingleTrendingNextPage(region, category, nextPage)
+        }
+
+    private fun fetchSingleTrendingNextPage(
         region: String,
         category: TrendingCategory,
         nextPage: String
@@ -304,6 +328,24 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
             streams = info.items.filterIsInstance<StreamInfoItem>().map { it.toStreamItem() },
             nextPage = info.nextPage?.toNextPageString()
         )
+    }
+
+    private fun getAllTrendingNextPage(
+        region: String,
+        token: String
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val (startIndex, decoded) = decodeAllTrendingToken(token)
+        val (items, nextToken) = advanceAllTrendingRotation(startIndex, decoded) { index, categoryToken ->
+            runCatching {
+                val result = fetchSingleTrendingNextPage(
+                    region,
+                    ALL_TRENDING_CATEGORIES[index],
+                    categoryToken
+                )
+                result.streams to result.nextPage
+            }.getOrNull()
+        }
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(items, nextToken)
     }
 
     override suspend fun getStreams(videoId: String): Streams = withContext(Dispatchers.IO) {
