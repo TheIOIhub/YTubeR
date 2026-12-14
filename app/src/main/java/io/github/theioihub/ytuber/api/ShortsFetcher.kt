@@ -49,19 +49,32 @@ fun mergeShortPages(existing: List<StreamItem>, newPage: List<StreamItem>): List
 }
 
 /**
- * Greedily reorders [items] so no two adjacent items come from the same
- * channel when another channel is available, preserving relative order
- * otherwise. Keeps a shuffled multi-channel feed from feeling repetitive.
+ * Identity of the channel a short belongs to, for feed grouping: the
+ * channel URL when present, otherwise its display name, otherwise empty.
  */
-fun spreadChannelItems(items: List<StreamItem>): List<StreamItem> {
-    val remaining = items.toMutableList()
+fun channelKey(item: StreamItem): String =
+    item.uploaderUrl?.takeIf { it.isNotBlank() }
+        ?: item.uploaderName?.takeIf { it.isNotBlank() }
+        ?: ""
+
+/**
+ * Round-robin [groups] (one queue per channel): takes one item from each
+ * group in turn until every group is exhausted, preserving order within a
+ * group. A channel therefore cannot repeat until all other channels with
+ * remaining items have appeared once.
+ */
+fun interleaveByChannel(groups: List<List<StreamItem>>): List<StreamItem> {
     val result = mutableListOf<StreamItem>()
-    var lastChannel: String? = null
-    while (remaining.isNotEmpty()) {
-        val nextIndex = remaining.indexOfFirst { it.uploaderUrl != lastChannel }
-        val item = remaining.removeAt(if (nextIndex >= 0) nextIndex else 0)
-        result += item
-        lastChannel = item.uploaderUrl
+    var index = 0
+    while (true) {
+        var added = false
+        for (group in groups) {
+            val item = group.getOrNull(index) ?: continue
+            result += item
+            added = true
+        }
+        if (!added) break
+        index++
     }
     return result
 }
@@ -70,7 +83,15 @@ data class ShortsPage(
     val items: List<StreamItem>,
     val nextPage: String?,
     val query: String,
-    val filter: String
+    val filter: String,
+    /** Channel Shorts-tab data → token of its next page, for pagination. */
+    val channelNextPages: Map<String, String> = emptyMap()
+)
+
+private data class ChannelShortsResult(
+    val tabData: String,
+    val items: List<StreamItem>,
+    val nextPage: String?
 )
 
 /**
@@ -79,12 +100,14 @@ data class ShortsPage(
  * The bundled extractor has no working `shorts` search filter (searching
  * with it returns nothing, and results are not flagged `isShort`), so the
  * reliable source is each channel's Shorts tab — the same data the channel
- * page shows. Shorts from the user's subscription feed are merged first
- * when available; otherwise seed channels are resolved by name and their
- * Shorts tabs are aggregated, shuffled, and spread so adjacent items come
- * from different channels. Resolved tab tokens are cached in-process so
- * repeat loads cost one extractor call per channel instead of three.
- * Channels that fail to resolve/load are skipped individually.
+ * page shows. Shorts from the user's subscription feed are merged in when
+ * available; seed channels are resolved by name and their Shorts tabs are
+ * aggregated with the feed into per-channel queues that are interleaved
+ * round-robin, so a channel cannot repeat until every other channel has
+ * appeared once. Further pages fetch the next tab page from each channel.
+ * Resolved tab tokens are cached in-process so repeat loads cost one
+ * extractor call per channel instead of three. Channels that fail to
+ * resolve/load are skipped individually.
  */
 object ShortsFetcher {
     val SEED_CHANNEL_NAMES = listOf(
@@ -93,6 +116,7 @@ object ShortsFetcher {
         "Discovery", "NASA", "MrBallen", "How Ridiculous"
     )
     private const val ITEMS_PER_CHANNEL = 5
+    private const val NEXT_ITEMS_PER_CHANNEL = 3
 
     private val tabDataCache = mutableMapOf<String, String>()
 
@@ -104,58 +128,103 @@ object ShortsFetcher {
                 .getOrNull().orEmpty()
         }?.let { selectShorts(it) }.orEmpty()
 
-        val perChannel = coroutineScope {
+        val seedResults = coroutineScope {
             SEED_CHANNEL_NAMES.shuffled().map { name ->
                 async {
-                    runCatching { fetchChannelShorts(repository, name) }.getOrDefault(emptyList())
+                    runCatching { fetchChannelShorts(repository, name) }.getOrNull()
                 }
-            }.awaitAll()
+            }.awaitAll().filterNotNull()
         }
 
-        val spread = spreadChannelItems(perChannel.flatten().shuffled())
+        // One queue per channel across both sources, so subscription shorts
+        // are spread through the feed instead of forming an opening block.
+        val queues = LinkedHashMap<String, MutableList<StreamItem>>()
+        fun enqueue(item: StreamItem) {
+            queues.getOrPut(channelKey(item)) { mutableListOf() } += item
+        }
+        feedShorts.forEach(::enqueue)
+        seedResults.forEach { result -> result.items.forEach(::enqueue) }
 
-        val items = mergeShortPages(feedShorts, spread)
-        return ShortsPage(items, nextPage = null, query = "", filter = "channels")
+        val items = mergeShortPages(emptyList(), interleaveByChannel(queues.values.shuffled()))
+        val channelNextPages = seedResults
+            .mapNotNull { result -> result.nextPage?.let { result.tabData to it } }
+            .toMap()
+        return ShortsPage(
+            items,
+            nextPage = null,
+            query = "",
+            filter = "channels",
+            channelNextPages = channelNextPages
+        )
     }
 
     suspend fun fetchNextPage(page: ShortsPage): ShortsPage {
-        val token = page.nextPage ?: return page.copy(items = emptyList(), nextPage = null)
+        if (page.channelNextPages.isEmpty()) {
+            return page.copy(items = emptyList(), channelNextPages = emptyMap())
+        }
         val repository = MediaServiceRepository.instance
-        val result = runCatching {
-            repository.getSearchResultsNextPage(page.query, page.filter, token)
-        }.getOrNull() ?: return page.copy(items = emptyList(), nextPage = null)
+        val results = coroutineScope {
+            page.channelNextPages.entries.map { (tabData, token) ->
+                async {
+                    runCatching {
+                        tabData to fetchChannelTabItems(
+                            repository,
+                            tabData,
+                            nextPage = token,
+                            limit = NEXT_ITEMS_PER_CHANNEL
+                        )
+                    }.getOrNull()
+                }
+            }.awaitAll().filterNotNull()
+        }
 
-        val items = mergeShortPages(emptyList(), result.items.map { it.toStreamItem() })
-        return ShortsPage(items, result.nextpage, page.query, page.filter)
+        val items = mergeShortPages(
+            emptyList(),
+            interleaveByChannel(results.map { it.second.first })
+        )
+        val channelNextPages = results
+            .mapNotNull { (tabData, result) -> result.second?.let { tabData to it } }
+            .toMap()
+        return page.copy(items = items, channelNextPages = channelNextPages)
     }
 
     private suspend fun fetchChannelShorts(
         repository: MediaServiceRepository,
         channelName: String
-    ): List<StreamItem> {
+    ): ChannelShortsResult? {
         val cachedData = synchronized(tabDataCache) { tabDataCache[channelName] }
         val tabData = cachedData ?: resolveShortsTabData(repository, channelName)?.also { data ->
             synchronized(tabDataCache) { tabDataCache[channelName] = data }
-        } ?: return emptyList()
+        } ?: return null
 
-        return try {
-            fetchChannelTabItems(repository, tabData)
+        val (items, nextPage) = try {
+            fetchChannelTabItems(repository, tabData, nextPage = null, limit = ITEMS_PER_CHANNEL)
         } catch (e: Exception) {
             // Cached tab token may have expired: evict, re-resolve once, retry.
             synchronized(tabDataCache) { tabDataCache.remove(channelName) }
             val freshData = resolveShortsTabData(repository, channelName) ?: throw e
             synchronized(tabDataCache) { tabDataCache[channelName] = freshData }
-            fetchChannelTabItems(repository, freshData)
+            val (freshItems, freshNextPage) = fetchChannelTabItems(
+                repository,
+                freshData,
+                nextPage = null,
+                limit = ITEMS_PER_CHANNEL
+            )
+            return ChannelShortsResult(freshData, freshItems, freshNextPage)
         }
+        return ChannelShortsResult(tabData, items, nextPage)
     }
 
     private suspend fun fetchChannelTabItems(
         repository: MediaServiceRepository,
-        tabData: String
-    ): List<StreamItem> {
-        val tab = repository.getChannelTab(tabData)
-        return mergeShortPages(emptyList(), tab.content.map { it.toStreamItem() })
-            .take(ITEMS_PER_CHANNEL)
+        tabData: String,
+        nextPage: String?,
+        limit: Int
+    ): Pair<List<StreamItem>, String?> {
+        val tab = repository.getChannelTab(tabData, nextPage)
+        val items = mergeShortPages(emptyList(), tab.content.map { it.toStreamItem() })
+            .take(limit)
+        return items to tab.nextpage
     }
 
     private suspend fun resolveShortsTabData(

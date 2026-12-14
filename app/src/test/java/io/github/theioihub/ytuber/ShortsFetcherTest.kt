@@ -14,7 +14,8 @@ import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.selectShorts
 import io.github.theioihub.ytuber.api.selectShortsSourceKind
-import io.github.theioihub.ytuber.api.spreadChannelItems
+import io.github.theioihub.ytuber.api.channelKey
+import io.github.theioihub.ytuber.api.interleaveByChannel
 import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
 import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.fragments.shouldAttachShortsPage
@@ -163,20 +164,46 @@ class ShortsFetcherTest {
     }
 
     @Test
-    fun `spreadChannelItems avoids adjacent repeats when alternatives exist`() {
-        val items = listOf(
-            item("a1", channelId = "A"), item("a2", channelId = "A"), item("a3", channelId = "A"),
-            item("b1", channelId = "B"), item("b2", channelId = "B"),
-            item("c1", channelId = "C")
+    fun `interleaveByChannel rotates through channels before repeating any`() {
+        val groups = listOf(
+            listOf(item("a1", channelId = "A"), item("a2", channelId = "A"), item("a3", channelId = "A")),
+            listOf(item("b1", channelId = "B"), item("b2", channelId = "B")),
+            listOf(item("c1", channelId = "C"))
         )
 
-        val spread = spreadChannelItems(items)
+        val interleaved = interleaveByChannel(groups)
 
-        assertEquals(items.size, spread.size)
         assertEquals(
-            listOf("A", "B", "A", "B", "A", "C"),
-            spread.map { it.uploaderUrl?.substringAfterLast("/") }
+            listOf("a1", "b1", "c1", "a2", "b2", "a3"),
+            interleaved.map { it.url?.substringAfter("=") })
+    }
+
+    @Test
+    fun `interleaveByChannel ignores empty groups`() {
+        val groups = listOf(
+            emptyList(),
+            listOf(item("a1", channelId = "A")),
+            emptyList()
         )
+
+        assertEquals(listOf("a1"), interleaveByChannel(groups).map { it.url?.substringAfter("=") })
+        assertEquals(emptyList<StreamItem>(), interleaveByChannel(emptyList()))
+    }
+
+    @Test
+    fun `channelKey falls back from url to name to empty`() {
+        val byUrl = StreamItem(
+            url = "/watch?v=x",
+            type = StreamItem.TYPE_STREAM,
+            uploaderUrl = "/channel/A",
+            uploaderName = "Channel A"
+        )
+        val byName = byUrl.copy(uploaderUrl = " ")
+        val byNothing = byName.copy(uploaderName = null)
+
+        assertEquals("/channel/A", channelKey(byUrl))
+        assertEquals("Channel A", channelKey(byName))
+        assertEquals("", channelKey(byNothing))
     }
 
     @Test
