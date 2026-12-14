@@ -105,6 +105,42 @@ fun encodeAllTrendingToken(index: Int, tokens: List<String?>): String {
     return "v1|$index|$encoded"
 }
 
+/**
+ * Advances the ALL-feed rotation by one non-empty page: starting at
+ * [startIndex], categories are tried in rotation order. A failed fetch
+ * (null result) preserves that category's token for a later retry; a
+ * successful empty page advances past it within the same call. Returns
+ * the fetched items and the encoded token for the next call (null when
+ * every category is exhausted).
+ */
+fun advanceAllTrendingRotation(
+    startIndex: Int,
+    tokens: List<String?>,
+    fetch: (Int, String) -> Pair<List<StreamItem>, String?>?
+): Pair<List<StreamItem>, String?> {
+    val categoryCount = ALL_TRENDING_CATEGORIES.size
+    val current = tokens.toMutableList()
+    while (current.size < categoryCount) current += null
+    val start = ((startIndex % categoryCount) + categoryCount) % categoryCount
+
+    for (step in 0 until categoryCount) {
+        val index = (start + step) % categoryCount
+        val token = current[index] ?: continue
+        val fetched = fetch(index, token) ?: continue
+        current[index] = fetched.second
+        if (fetched.first.isNotEmpty()) {
+            val nextToken = if (current.any { it != null }) {
+                encodeAllTrendingToken((index + 1) % categoryCount, current)
+            } else {
+                null
+            }
+            return fetched.first to nextToken
+        }
+    }
+    val remainingToken = if (current.any { it != null }) encodeAllTrendingToken(start, current) else null
+    return emptyList<StreamItem>() to remainingToken
+}
+
 fun decodeAllTrendingToken(token: String): Pair<Int, List<String?>> {
     val parts = token.split("|")
     if (parts.size < 2 || parts[0] != "v1") return 0 to emptyList()

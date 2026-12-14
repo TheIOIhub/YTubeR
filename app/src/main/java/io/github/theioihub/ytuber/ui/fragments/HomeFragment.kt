@@ -327,9 +327,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     !it.url.isNullOrBlank() && knownIds.add(it.url.orEmpty().toID())
             }
             if (newItems.isEmpty()) {
-                // Kiosk page yielded nothing new: drop its token so the next
-                // scroll falls through to the search-based continuation.
-                trendingNextPage = null
+                // Page yielded nothing new (all duplicates): keep the
+                // already-advanced next token so the next scroll continues
+                // the rotation/search instead of discarding the remaining
+                // categories. A null token (exhausted) falls through to
+                // the search continuation above on the next scroll.
                 return@launch
             }
 

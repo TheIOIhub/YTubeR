@@ -49,9 +49,10 @@ Added in YTubeR 0.2.1:
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 
 - **0.1** — rebrand + YouTube-like app design
-- **0.2** — Shorts full-screen tab player (this release); player redesign
+- **0.2** - Shorts full-screen tab player; player redesign
   continues next: volume/brightness gestures with HUD, pinch-to-zoom and
   screen-stretch modes
+- **0.2.1** - home and Shorts modernization (this release)
 - **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)

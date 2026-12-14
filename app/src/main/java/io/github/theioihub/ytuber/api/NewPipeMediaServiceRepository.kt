@@ -335,28 +335,17 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
         token: String
     ): io.github.theioihub.ytuber.api.obj.TrendingResult {
         val (startIndex, decoded) = decodeAllTrendingToken(token)
-        val tokens = decoded.toMutableList()
-        while (tokens.size < ALL_TRENDING_CATEGORIES.size) tokens += null
-
-        for (step in ALL_TRENDING_CATEGORIES.indices) {
-            val index = (startIndex + step) % ALL_TRENDING_CATEGORIES.size
-            val categoryToken = tokens[index] ?: continue
-            val category = ALL_TRENDING_CATEGORIES[index]
-            val result = runCatching {
-                fetchSingleTrendingNextPage(region, category, categoryToken)
+        val (items, nextToken) = advanceAllTrendingRotation(startIndex, decoded) { index, categoryToken ->
+            runCatching {
+                val result = fetchSingleTrendingNextPage(
+                    region,
+                    ALL_TRENDING_CATEGORIES[index],
+                    categoryToken
+                )
+                result.streams to result.nextPage
             }.getOrNull()
-            tokens[index] = result?.nextPage
-            val nextToken = if (tokens.any { it != null }) {
-                encodeAllTrendingToken((index + 1) % ALL_TRENDING_CATEGORIES.size, tokens)
-            } else {
-                null
-            }
-            return io.github.theioihub.ytuber.api.obj.TrendingResult(
-                streams = result?.streams.orEmpty(),
-                nextPage = nextToken
-            )
         }
-        return io.github.theioihub.ytuber.api.obj.TrendingResult(emptyList(), null)
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(items, nextToken)
     }
 
     override suspend fun getStreams(videoId: String): Streams = withContext(Dispatchers.IO) {

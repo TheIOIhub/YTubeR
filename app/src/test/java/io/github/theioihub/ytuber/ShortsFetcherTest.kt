@@ -4,6 +4,7 @@ import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.ShortsSourceKind
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.decodeAllTrendingToken
+import io.github.theioihub.ytuber.api.advanceAllTrendingRotation
 import io.github.theioihub.ytuber.api.encodeAllTrendingToken
 import io.github.theioihub.ytuber.api.interleaveTrendingStreams
 import io.github.theioihub.ytuber.api.kioskId
@@ -175,6 +176,56 @@ class ShortsFetcherTest {
             listOf("A", "B", "A", "B", "A", "C"),
             spread.map { it.uploaderUrl?.substringAfterLast("/") }
         )
+    }
+
+    @Test
+    fun `advanceAllTrendingRotation preserves failed category token and tries next`() {
+        val tokens = listOf("t0", "t1", null, null, null)
+        val fetched = mutableListOf<Int>()
+        val (items, nextToken) = advanceAllTrendingRotation(0, tokens) { index, token ->
+            fetched += index
+            when (index) {
+                0 -> null // failure: token must be preserved
+                1 -> listOf(item("b1", isShort = false)) to "t1next"
+                else -> error("unexpected category $index")
+            }
+        }
+
+        assertEquals(listOf("b1"), items.map { it.url?.substringAfter("=") })
+        assertEquals(listOf(0, 1), fetched)
+        val (nextIndex, nextTokens) = decodeAllTrendingToken(nextToken!!)
+        assertEquals(2, nextIndex)
+        assertEquals("t0", nextTokens[0])
+        assertEquals("t1next", nextTokens[1])
+    }
+
+    @Test
+    fun `advanceAllTrendingRotation advances past empty pages in same call`() {
+        val tokens = listOf("t0", "t1", null, null, null)
+        val (items, nextToken) = advanceAllTrendingRotation(0, tokens) { index, _ ->
+            when (index) {
+                0 -> emptyList<StreamItem>() to "t0next"
+                1 -> listOf(item("b1", isShort = false)) to null
+                else -> error("unexpected category $index")
+            }
+        }
+
+        assertEquals(listOf("b1"), items.map { it.url?.substringAfter("=") })
+        val (nextIndex, nextTokens) = decodeAllTrendingToken(nextToken!!)
+        assertEquals(2, nextIndex)
+        assertEquals("t0next", nextTokens[0])
+        assertEquals(null, nextTokens[1])
+    }
+
+    @Test
+    fun `advanceAllTrendingRotation returns null token when all exhausted`() {
+        val tokens = listOf("t0", null, null, null, null)
+        val (items, nextToken) = advanceAllTrendingRotation(0, tokens) { _, _ ->
+            emptyList<StreamItem>() to null
+        }
+
+        assertEquals(emptyList<StreamItem>(), items)
+        assertEquals(null, nextToken)
     }
 
     @Test

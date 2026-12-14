@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import io.github.theioihub.ytuber.R
+import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.constants.IntentData
@@ -52,7 +53,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
 
         val initialCategory = PreferenceHelper.getString(
             PreferenceKeys.TRENDING_CATEGORY,
-            TrendingCategory.GAMING.name
+            DEFAULT_TRENDING_CATEGORY.name
         ).let { TrendingCategory.valueOf(it) }
 
         val initialTabIndex = categories.indexOf(initialCategory)
