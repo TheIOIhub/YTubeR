@@ -105,6 +105,9 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
                     Locale.getDefault().language
                 )
             )
+            setPreferredAudioRoleFlags(
+                PreferenceHelper.getInt(PreferenceKeys.SHORTS_AUDIO_ROLE_FLAGS, 0)
+            )
         }
         val exoPlayer = PlayerHelper.createPlayer(requireContext(), selector)
         exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
@@ -403,6 +406,10 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
                 PreferenceHelper.putString(
                     PreferenceKeys.SHORTS_AUDIO_LANGUAGE,
                     selectedAudioFormat.first.orEmpty()
+                )
+                PreferenceHelper.putInt(
+                    PreferenceKeys.SHORTS_AUDIO_ROLE_FLAGS,
+                    selectedAudioFormat.second
                 )
             }
         }

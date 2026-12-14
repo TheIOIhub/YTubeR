@@ -15,7 +15,9 @@ import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.selectShorts
 import io.github.theioihub.ytuber.api.selectShortsSourceKind
 import io.github.theioihub.ytuber.api.channelKey
+import io.github.theioihub.ytuber.api.groupShortsByChannel
 import io.github.theioihub.ytuber.api.interleaveByChannel
+import io.github.theioihub.ytuber.api.rotateGroupsForBoundary
 import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
 import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.fragments.resolveShortsAudioLanguage
@@ -202,9 +204,47 @@ class ShortsFetcherTest {
         val byName = byUrl.copy(uploaderUrl = " ")
         val byNothing = byName.copy(uploaderName = null)
 
-        assertEquals("/channel/A", channelKey(byUrl))
-        assertEquals("Channel A", channelKey(byName))
+        assertEquals("A", channelKey(byUrl))
+        assertEquals("channel a", channelKey(byName))
         assertEquals("", channelKey(byNothing))
+    }
+
+    @Test
+    fun `channelKey normalizes equivalent channel url forms`() {
+        val pipedForm = item("x", channelId = "UC1")
+        val bareForm = pipedForm.copy(uploaderUrl = "UC1")
+
+        assertEquals(channelKey(pipedForm), channelKey(bareForm))
+    }
+
+    @Test
+    fun `groupShortsByChannel groups in encounter order and caps per channel`() {
+        val items = listOf(
+            item("a1", channelId = "A"), item("b1", channelId = "B"),
+            item("a2", channelId = "A"), item("a3", channelId = "A"),
+            item("b2", channelId = "B")
+        )
+
+        val groups = groupShortsByChannel(items, maxPerChannel = 2)
+
+        assertEquals(
+            listOf(listOf("a1", "a2"), listOf("b1", "b2")),
+            groups.map { group -> group.map { it.url?.substringAfter("=") } }
+        )
+    }
+
+    @Test
+    fun `rotateGroupsForBoundary starts the batch on a different channel`() {
+        val groups = listOf(
+            listOf(item("a1", channelId = "A"), item("a2", channelId = "A")),
+            listOf(item("b1", channelId = "B"))
+        )
+
+        val rotated = rotateGroupsForBoundary(groups, lastChannelKey = "A")
+
+        assertEquals("b1", rotated.first().first().url?.substringAfter("="))
+        // No different channel available: order unchanged.
+        assertEquals(groups, rotateGroupsForBoundary(groups, lastChannelKey = ""))
     }
 
     @Test

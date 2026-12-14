@@ -52,10 +52,38 @@ fun mergeShortPages(existing: List<StreamItem>, newPage: List<StreamItem>): List
  * Identity of the channel a short belongs to, for feed grouping: the
  * channel URL when present, otherwise its display name, otherwise empty.
  */
-fun channelKey(item: StreamItem): String =
-    item.uploaderUrl?.takeIf { it.isNotBlank() }
-        ?: item.uploaderName?.takeIf { it.isNotBlank() }
-        ?: ""
+fun channelKey(item: StreamItem): String {
+    val urlId = item.uploaderUrl?.takeIf { it.isNotBlank() }?.trim()?.toID()
+    if (!urlId.isNullOrBlank()) return urlId
+    return item.uploaderName?.trim()?.lowercase() ?: ""
+}
+
+/**
+ * Groups [items] by [channelKey] in encounter order, capping each group at
+ * [maxPerChannel] items (an uncapped subscription channel would otherwise
+ * emit a long same-channel tail once the other queues run dry).
+ */
+fun groupShortsByChannel(
+    items: List<StreamItem>,
+    maxPerChannel: Int = Int.MAX_VALUE
+): List<List<StreamItem>> =
+    items.groupBy(::channelKey).values.map { it.take(maxPerChannel) }
+
+/**
+ * Rotates [groups] so the batch does not start with the channel that ended
+ * the previous batch ([lastChannelKey]); unchanged when no group qualifies.
+ */
+fun rotateGroupsForBoundary(
+    groups: List<List<StreamItem>>,
+    lastChannelKey: String
+): List<List<StreamItem>> {
+    if (groups.size < 2) return groups
+    val startIndex = groups.indexOfFirst { group ->
+        group.firstOrNull()?.let { channelKey(it) } != lastChannelKey
+    }
+    if (startIndex <= 0) return groups
+    return groups.drop(startIndex) + groups.take(startIndex)
+}
 
 /**
  * Round-robin [groups] (one queue per channel): takes one item from each
@@ -138,14 +166,25 @@ object ShortsFetcher {
 
         // One queue per channel across both sources, so subscription shorts
         // are spread through the feed instead of forming an opening block.
-        val queues = LinkedHashMap<String, MutableList<StreamItem>>()
-        fun enqueue(item: StreamItem) {
-            queues.getOrPut(channelKey(item)) { mutableListOf() } += item
+        // Seed results keep their structural per-channel queue (tab items may
+        // carry blank uploader fields); they only merge into a feed queue
+        // when the channel key is known and matches.
+        val feedQueues = LinkedHashMap<String, MutableList<StreamItem>>()
+        groupShortsByChannel(feedShorts, maxPerChannel = ITEMS_PER_CHANNEL).forEach { group ->
+            feedQueues[channelKey(group.first())] = group.toMutableList()
         }
-        feedShorts.forEach(::enqueue)
-        seedResults.forEach { result -> result.items.forEach(::enqueue) }
+        val groups = feedQueues.values.toMutableList()
+        seedResults.forEach { result ->
+            val key = result.items.firstOrNull()?.let(::channelKey)?.takeIf { it.isNotBlank() }
+            val existingQueue = key?.let { feedQueues[it] }
+            if (existingQueue != null) {
+                existingQueue.addAll(result.items)
+            } else {
+                groups += result.items.toMutableList()
+            }
+        }
 
-        val items = mergeShortPages(emptyList(), interleaveByChannel(queues.values.shuffled()))
+        val items = mergeShortPages(emptyList(), interleaveByChannel(groups.shuffled()))
         val channelNextPages = seedResults
             .mapNotNull { result -> result.nextPage?.let { result.tabData to it } }
             .toMap()
@@ -166,24 +205,36 @@ object ShortsFetcher {
         val results = coroutineScope {
             page.channelNextPages.entries.map { (tabData, token) ->
                 async {
-                    runCatching {
-                        tabData to fetchChannelTabItems(
+                    val fetched = runCatching {
+                        fetchChannelTabItems(
                             repository,
                             tabData,
                             nextPage = token,
                             limit = NEXT_ITEMS_PER_CHANNEL
                         )
                     }.getOrNull()
+                    tabData to (token to fetched)
                 }
-            }.awaitAll().filterNotNull()
+            }.awaitAll()
         }
 
-        val items = mergeShortPages(
-            emptyList(),
-            interleaveByChannel(results.map { it.second.first })
+        val successes = results.mapNotNull { (tabData, pair) ->
+            pair.second?.let { tabData to it }
+        }
+        val lastChannelKey = page.items.lastOrNull()?.let(::channelKey) ?: ""
+        val batchGroups = rotateGroupsForBoundary(
+            successes.map { it.second.first },
+            lastChannelKey
         )
+        val items = mergeShortPages(emptyList(), interleaveByChannel(batchGroups))
+        // Preserve a failed channel's token for a later retry; a successful
+        // fetch without a next token means that channel is exhausted.
         val channelNextPages = results
-            .mapNotNull { (tabData, result) -> result.second?.let { tabData to it } }
+            .mapNotNull { (tabData, pair) ->
+                val (oldToken, fetched) = pair
+                val nextToken = if (fetched == null) oldToken else fetched.second
+                nextToken?.let { tabData to it }
+            }
             .toMap()
         return page.copy(items = items, channelNextPages = channelNextPages)
     }
