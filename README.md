@@ -1,9 +1,7 @@
 # YTubeR
 
 An alternative YouTube frontend for Android — videos and Shorts without ads.
-YTubeR is a fork of [LibreTube](https://github.com/libre-tube/LibreTube) (GPL-3.0),
-renamed and redesigned by TheIOIhub. Upstream remains the source of playback,
-Piped API integration and most features; see Credits below.
+Built on open-source components (see Credits below) under the GPL-3.0 license.
 
 [![GPL-v3](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.en.html)
 
@@ -13,7 +11,7 @@ Piped API integration and most features; see Credits below.
 
 ## Features
 
-Inherited from LibreTube:
+Core features:
 
 - No ads or tracking while watching videos and Shorts
 - Search, channels, subscriptions, playlists, watch/search history
@@ -66,8 +64,8 @@ Release builds use a signing keystore kept **outside** this repository
 
 ## Credits
 
-- [LibreTube](https://github.com/libre-tube/LibreTube) — the upstream project
-  this app is forked from. Thank you to its authors and contributors.
+- [LibreTube](https://github.com/libre-tube/LibreTube) contributors — thank
+  you for the codebase and ecosystem this app builds on.
 - [Piped](https://github.com/TeamPiped/Piped) — the API backend used for
   streaming, search and subscriptions.
 - SponsorBlock, Return YouTube Dislike and DeArrow teams for their APIs.
