@@ -34,8 +34,8 @@ android {
         applicationId = "io.github.theioihub.ytuber"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "app_name", "YTubeR")
     }
@@ -128,6 +128,7 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.fragment)
+    implementation(libs.androidx.viewpager2)
     implementation(libs.androidx.media3.transformer)
     implementation(libs.androidx.navigation.fragment)
     implementation(libs.androidx.navigation.ui)

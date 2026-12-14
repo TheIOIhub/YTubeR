@@ -28,6 +28,7 @@ import io.github.theioihub.ytuber.ui.adapters.CarouselPlaylistAdapter
 import io.github.theioihub.ytuber.ui.adapters.ShortsAdapter
 import io.github.theioihub.ytuber.ui.adapters.VideoCardsAdapter
 import io.github.theioihub.ytuber.ui.models.HomeViewModel
+import io.github.theioihub.ytuber.ui.models.ShortsViewModel
 import io.github.theioihub.ytuber.ui.models.SubscriptionsViewModel
 import io.github.theioihub.ytuber.ui.models.TrendsViewModel
 import com.google.android.material.carousel.CarouselLayoutManager
@@ -45,6 +46,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private val binding get() = _binding!!
 
     private val homeViewModel: HomeViewModel by activityViewModels()
+    private val sharedShortsViewModel: ShortsViewModel by activityViewModels()
     private val subscriptionsViewModel: SubscriptionsViewModel by activityViewModels()
     private val trendsViewModel: TrendsViewModel by activityViewModels()
 
@@ -107,7 +109,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             bookmarks.observe(viewLifecycleOwner, ::showBookmarks)
             playlists.observe(viewLifecycleOwner, ::showPlaylists)
             continueWatching.observe(viewLifecycleOwner, ::showContinueWatching)
-            shorts.observe(viewLifecycleOwner, ::showShorts)
+            sharedShortsViewModel.shorts.observe(viewLifecycleOwner, ::showShorts)
             isLoading.observe(viewLifecycleOwner, ::updateLoading)
         }
 
@@ -203,6 +205,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun fetchHomeFeed() {
+        // Shared with the Shorts tab and loaded in the background so it
+        // never blocks the home sections.
+        sharedShortsViewModel.loadShorts(force = true)
         binding.nothingHere.isGone = true
         val defaultItems = resources.getStringArray(R.array.homeTabItemsValues)
         val visibleItems = PreferenceHelper.getStringSet(HOME_TAB_CONTENT, defaultItems.toSet())

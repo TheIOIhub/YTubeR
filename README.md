@@ -31,13 +31,19 @@ Added / changed in YTubeR 0.1:
   shorts come from your subscription feed first, then aggregated channel Shorts tabs
 - Update checks point at this repository's releases
 
+Added in YTubeR 0.2:
+
+- Shorts tab is now a full-screen player like the official app: a short plays
+  immediately, swipe up/down moves between shorts, tap pauses/resumes
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 
-- **0.1** — rebrand + YouTube-like app design (this release)
-- **0.2** — player redesign: new controls, volume/brightness gestures with HUD,
-  pinch-to-zoom and screen-stretch modes
+- **0.1** — rebrand + YouTube-like app design
+- **0.2** — Shorts full-screen tab player (this release); player redesign
+  continues next: volume/brightness gestures with HUD, pinch-to-zoom and
+  screen-stretch modes
 - **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)
@@ -64,10 +70,6 @@ Release builds use a signing keystore kept **outside** this repository
 
 ## Credits
 
-- [LibreTube](https://github.com/libre-tube/LibreTube) contributors — thank
-  you for the codebase and ecosystem this app builds on.
-- [Piped](https://github.com/TeamPiped/Piped) — the API backend used for
-  streaming, search and subscriptions.
 - SponsorBlock, Return YouTube Dislike and DeArrow teams for their APIs.
 
 ## License
