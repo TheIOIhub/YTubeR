@@ -1,6 +1,7 @@
 package io.github.theioihub.ytuber.api
 
 import io.github.theioihub.ytuber.api.obj.StreamItem
+import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
 import io.github.theioihub.ytuber.repo.FeedRefresh
@@ -16,6 +17,22 @@ import kotlinx.coroutines.withTimeoutOrNull
 fun selectShorts(items: List<StreamItem>): List<StreamItem> =
     items.filter { it.type == StreamItem.TYPE_STREAM && it.isShort && !it.url.isNullOrBlank() }
         .distinctBy { it.url.orEmpty().toID() }
+
+enum class ShortsSourceKind { SABR, DASH, HLS, NONE }
+
+/**
+ * Picks the playback source kind for a short, mirroring the order used by
+ * `OnlinePlayerService.setStreamSource`: SABR first, then generated DASH,
+ * then HLS.
+ */
+fun selectShortsSourceKind(streams: Streams): ShortsSourceKind = when {
+    !streams.isLive && streams.serverAbrStreamingUrl != null &&
+        streams.videoPlaybackUstreamerConfig != null -> ShortsSourceKind.SABR
+    !streams.isLive && streams.videoStreams.any { it.url?.startsWith("sabr://") != true } ->
+        ShortsSourceKind.DASH
+    streams.hls != null -> ShortsSourceKind.HLS
+    else -> ShortsSourceKind.NONE
+}
 
 /**
  * Appends [newPage] items that are not already in [existing] (by video id),
