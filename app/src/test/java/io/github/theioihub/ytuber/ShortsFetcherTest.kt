@@ -18,6 +18,7 @@ import io.github.theioihub.ytuber.api.channelKey
 import io.github.theioihub.ytuber.api.interleaveByChannel
 import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
 import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
+import io.github.theioihub.ytuber.ui.fragments.resolveShortsAudioLanguage
 import io.github.theioihub.ytuber.ui.fragments.shouldAttachShortsPage
 import io.github.theioihub.ytuber.ui.models.shouldLoadShorts
 import io.github.theioihub.ytuber.ui.models.shortsStartIndex
@@ -268,6 +269,19 @@ class ShortsFetcherTest {
         val items = listOf(item("a"), item("b"), item("c"))
 
         assertEquals(1, shortsStartIndex(items, item("b")))
+    }
+
+    @Test
+    fun `resolveShortsAudioLanguage prefers the persisted choice over the device language`() {
+        assertEquals("uk", resolveShortsAudioLanguage("uk", "en"))
+        assertEquals("es", resolveShortsAudioLanguage("es", "uk"))
+    }
+
+    @Test
+    fun `resolveShortsAudioLanguage falls back to the device language`() {
+        assertEquals("uk", resolveShortsAudioLanguage(null, "uk"))
+        assertEquals("uk", resolveShortsAudioLanguage("", "uk"))
+        assertEquals("uk", resolveShortsAudioLanguage("  ", "uk"))
     }
 
     @Test

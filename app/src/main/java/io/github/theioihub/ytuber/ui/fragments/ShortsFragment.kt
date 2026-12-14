@@ -22,11 +22,15 @@ import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.SubscriptionHelper
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
+import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.databinding.FragmentShortsBinding
 import io.github.theioihub.ytuber.extensions.toID
+import io.github.theioihub.ytuber.extensions.updateParameters
 import io.github.theioihub.ytuber.helpers.NavigationHelper
 import io.github.theioihub.ytuber.helpers.PlayerHelper
+import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.util.DefaultTrackSelectorWithAudioQualitySupport
+import java.util.Locale
 import io.github.theioihub.ytuber.parcelable.PlayerData
 import io.github.theioihub.ytuber.ui.adapters.ShortsPagerAdapter
 import io.github.theioihub.ytuber.ui.models.ShortsViewModel
@@ -50,6 +54,14 @@ fun shouldAttachShortsPage(
 ): Boolean = requestedPosition == currentPosition && token == currentToken && isStarted
 
 /**
+ * Audio language the shorts player should prefer: the language persisted
+ * from the in-player audio picker when set, otherwise the device language
+ * (e.g. a Ukrainian dubbed track on a Ukrainian device).
+ */
+fun resolveShortsAudioLanguage(persisted: String?, deviceLanguage: String): String =
+    persisted?.takeIf { it.isNotBlank() } ?: deviceLanguage
+
+/**
  * Full-screen Shorts player feed: a vertical ViewPager2 of full-screen
  * pages sharing one ExoPlayer that is re-parented into the selected page.
  */
@@ -63,6 +75,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     private val shortsAdapter = ShortsPagerAdapter(this)
 
     private var player: ExoPlayer? = null
+    private var trackSelector: DefaultTrackSelectorWithAudioQualitySupport? = null
     private var playerView: PlayerView? = null
     private var loadJob: Job? = null
     private var loadToken = 0
@@ -79,10 +92,20 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         // Same factory as the playback service player: a plain ExoPlayer
         // stalls on SABR streams (attestation/format selection), the
         // app-configured player does not.
-        val exoPlayer = PlayerHelper.createPlayer(
-            requireContext(),
-            DefaultTrackSelectorWithAudioQualitySupport(requireContext())
-        )
+        val selector = DefaultTrackSelectorWithAudioQualitySupport(requireContext())
+        trackSelector = selector
+        // Prefer the persisted shorts audio language (in-player picker), else
+        // the device language, so a dubbed track in that language (e.g.
+        // Ukrainian) is selected whenever the streams offer one.
+        selector.updateParameters {
+            setPreferredAudioLanguages(
+                resolveShortsAudioLanguage(
+                    PreferenceHelper.getString(PreferenceKeys.SHORTS_AUDIO_LANGUAGE, ""),
+                    Locale.getDefault().language
+                )
+            )
+        }
+        val exoPlayer = PlayerHelper.createPlayer(requireContext(), selector)
         exoPlayer.repeatMode = Player.REPEAT_MODE_ONE
         exoPlayer.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
@@ -195,6 +218,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         playerView?.let { (it.parent as? ViewGroup)?.removeView(it) }
         player?.release()
         player = null
+        trackSelector = null
         playerView = null
         playbackStarted = false
         super.onDestroyView()

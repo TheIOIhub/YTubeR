@@ -58,6 +58,7 @@ object PreferenceKeys {
     const val BUFFERING_GOAL = "buffering_goal"
     const val PLAYER_AUDIO_QUALITY = "player_audio_quality"
     const val PLAYER_AUDIO_QUALITY_MOBILE = "player_audio_quality_mobile"
+    const val SHORTS_AUDIO_LANGUAGE = "shorts_audio_language"
     const val DEFAULT_SUBTITLE = "default_subtitle"
     const val PLAYER_RESIZE_MODE = "current_player_resize_mode"
     const val PLAYER_SWIPE_CONTROLS = "player_swipe_controls"
