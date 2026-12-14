@@ -93,7 +93,9 @@ class HomeViewModel : ViewModel() {
         ).let { TrendingCategory.valueOf(it) }
 
         val result = withContext(Dispatchers.IO) {
-            runCatching { MediaServiceRepository.instance.getTrending(region, category) }.getOrNull()
+            runCatching { MediaServiceRepository.instance.getTrending(region, category) }
+                .onFailure { android.util.Log.e("HomeViewModel", "Failed to load trending ($category)", it) }
+                .getOrNull()
         } ?: return
 
         trending.updateIfChanged(

@@ -12,6 +12,7 @@ import io.github.theioihub.ytuber.api.obj.SegmentData
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.obj.TrendingResult
+import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
 
 interface MediaServiceRepository {
@@ -63,3 +64,68 @@ enum class TrendingCategory(@StringRes val titleRes: Int) {
 }
 
 val DEFAULT_TRENDING_CATEGORY = TrendingCategory.ALL
+
+/** Categories merged client-side for the ALL feed, in rotation order. */
+val ALL_TRENDING_CATEGORIES = listOf(
+    TrendingCategory.GAMING,
+    TrendingCategory.TRAILERS,
+    TrendingCategory.PODCASTS,
+    TrendingCategory.MUSIC,
+    TrendingCategory.LIVE
+)
+
+/** Round-robin merge of per-category streams, deduped by video id. */
+fun interleaveTrendingStreams(lists: List<List<StreamItem>>): List<StreamItem> {
+    val result = mutableListOf<StreamItem>()
+    val seen = mutableSetOf<String>()
+    var index = 0
+    var added = true
+    while (added) {
+        added = false
+        for (list in lists) {
+            val item = list.getOrNull(index) ?: continue
+            added = true
+            if (seen.add(item.url.orEmpty().toID())) result += item
+        }
+        index++
+    }
+    return result
+}
+
+/**
+ * Encodes the ALL-feed paging state (next category index + per-category
+ * page tokens) as a single opaque string: `v1|<index>|<token-or-dash>,...`
+ * with tokens Base64-url-encoded so separators cannot collide.
+ */
+fun encodeAllTrendingToken(index: Int, tokens: List<String?>): String {
+    val encoder = java.util.Base64.getUrlEncoder()
+    val encoded = tokens.joinToString("|") { token ->
+        token?.let { encoder.encodeToString(it.toByteArray(Charsets.UTF_8)) } ?: "-"
+    }
+    return "v1|$index|$encoded"
+}
+
+fun decodeAllTrendingToken(token: String): Pair<Int, List<String?>> {
+    val parts = token.split("|")
+    if (parts.size < 2 || parts[0] != "v1") return 0 to emptyList()
+    val index = parts.getOrNull(1)?.toIntOrNull() ?: 0
+    val decoder = java.util.Base64.getUrlDecoder()
+    val tokens = parts.drop(2).map { segment ->
+        if (segment == "-") {
+            null
+        } else {
+            runCatching { String(decoder.decode(segment), Charsets.UTF_8) }.getOrNull()
+        }
+    }
+    return index to tokens
+}
+
+/** Extractor kiosk ids per category (note: the general trending kiosk is "Trending", capital T). */
+fun TrendingCategory.kioskId(): String = when (this) {
+    TrendingCategory.ALL -> "Trending"
+    TrendingCategory.GAMING -> "trending_gaming"
+    TrendingCategory.TRAILERS -> "trending_movies_and_shows"
+    TrendingCategory.PODCASTS -> "trending_podcasts_episodes"
+    TrendingCategory.MUSIC -> "trending_music"
+    TrendingCategory.LIVE -> "live"
+}

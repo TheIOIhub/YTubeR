@@ -3,12 +3,18 @@ package io.github.theioihub.ytuber
 import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.ShortsSourceKind
 import io.github.theioihub.ytuber.api.TrendingCategory
+import io.github.theioihub.ytuber.api.decodeAllTrendingToken
+import io.github.theioihub.ytuber.api.encodeAllTrendingToken
+import io.github.theioihub.ytuber.api.interleaveTrendingStreams
+import io.github.theioihub.ytuber.api.kioskId
 import io.github.theioihub.ytuber.api.mergeShortPages
 import io.github.theioihub.ytuber.api.obj.PipedStream
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.api.selectShorts
 import io.github.theioihub.ytuber.api.selectShortsSourceKind
+import io.github.theioihub.ytuber.ui.adapters.HomeTrendingItem
+import io.github.theioihub.ytuber.ui.adapters.buildHomeTrendingItems
 import io.github.theioihub.ytuber.ui.fragments.shouldAttachShortsPage
 import io.github.theioihub.ytuber.ui.models.shouldLoadShorts
 import org.junit.Assert.assertEquals
@@ -90,6 +96,61 @@ class ShortsFetcherTest {
     fun `ALL is the first and default trending category`() {
         assertEquals(TrendingCategory.ALL, TrendingCategory.entries.first())
         assertEquals(TrendingCategory.ALL, DEFAULT_TRENDING_CATEGORY)
+    }
+
+    @Test
+    fun `buildHomeTrendingItems inserts a distinct shorts shelf every five videos`() {
+        val videos = (1..12).map { item("v$it", isShort = false) }
+        val pool = (1..40).map { item("s$it") }
+
+        val display = buildHomeTrendingItems(videos, shownCount = 12, shortsPool = pool)
+
+        assertEquals(14, display.size)
+        val shelf0 = display[5] as HomeTrendingItem.Shelf
+        val shelf1 = display[11] as HomeTrendingItem.Shelf
+        assertEquals(0, shelf0.index)
+        assertEquals(1, shelf1.index)
+        assertEquals(
+            (9..16).map { "s$it" },
+            shelf0.items.map { it.url?.substringAfter("=") }
+        )
+        assertEquals(
+            (17..24).map { "s$it" },
+            shelf1.items.map { it.url?.substringAfter("=") }
+        )
+    }
+
+    @Test
+    fun `buildHomeTrendingItems without shorts pool returns videos only`() {
+        val videos = (1..7).map { item("v$it", isShort = false) }
+
+        val display = buildHomeTrendingItems(videos, shownCount = 7, shortsPool = emptyList())
+
+        assertEquals(7, display.size)
+        assertEquals(true, display.all { it is HomeTrendingItem.Video })
+    }
+
+    @Test
+    fun `trending kiosk ids match extractor constants`() {
+        assertEquals("Trending", TrendingCategory.ALL.kioskId())
+        assertEquals("trending_gaming", TrendingCategory.GAMING.kioskId())
+        assertEquals("trending_music", TrendingCategory.MUSIC.kioskId())
+    }
+
+    @Test
+    fun `interleaveTrendingStreams round-robins and dedupes by video id`() {
+        fun v(id: String) = item(id, isShort = false)
+        val merged = interleaveTrendingStreams(
+            listOf(listOf(v("a1"), v("a2")), listOf(v("b1")), listOf(v("a1"), v("b2")))
+        )
+        assertEquals(listOf("a1", "b1", "a2", "b2"), merged.map { it.url?.substringAfter("=") })
+    }
+
+    @Test
+    fun `all trending token round-trips per-category page tokens`() {
+        val tokens = listOf("tokA", null, "tok|with|pipes", "", "tokE")
+        val encoded = encodeAllTrendingToken(2, tokens)
+        assertEquals(2 to tokens, decodeAllTrendingToken(encoded))
     }
 
     @Test
