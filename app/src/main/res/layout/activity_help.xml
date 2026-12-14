@@ -18,7 +18,7 @@
             android:fitsSystemWindows="true"
             app:title="@string/help" />
 
-        <com.github.libretube.ui.views.AppIconHeader
+        <io.github.theioihub.ytuber.ui.views.AppIconHeader
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
 
@@ -30,43 +30,6 @@
                 style="@style/AboutItem"
                 android:text="@string/faq"
                 app:drawableStartCompat="@drawable/ic_help" />
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/matrix"
-            style="@style/AboutCard">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/AboutItem"
-                android:text="Matrix"
-                app:drawableStartCompat="@drawable/ic_matrix"
-                tools:ignore="HardcodedText" />
-
-        </com.google.android.material.card.MaterialCardView>
-
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/mastodon"
-            style="@style/AboutCard">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/AboutItem"
-                android:text="Mastodon"
-                app:drawableStartCompat="@drawable/ic_mastodon"
-                tools:ignore="HardcodedText" />
-
-        </com.google.android.material.card.MaterialCardView>
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/lemmy"
-            style="@style/AboutCard">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                style="@style/AboutItem"
-                android:text="Lemmy"
-                app:drawableStartCompat="@drawable/ic_lemmy"
-                tools:ignore="HardcodedText" />
 
         </com.google.android.material.card.MaterialCardView>
 

@@ -31,13 +31,13 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.github.libretube"
+        applicationId = "io.github.theioihub.ytuber"
         minSdk = 26
         targetSdk = 36
-        versionCode = 72
-        versionName = "32.1"
+        versionCode = 1
+        versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        resValue("string", "app_name", "LibreTube")
+        resValue("string", "app_name", "YTubeR")
     }
 
     ksp {
@@ -73,8 +73,6 @@ android {
 
         getByName("debug") {
             isDebuggable = true
-            applicationIdSuffix = ".debug"
-            resValue("string", "app_name", "LibreTube Debug")
         }
     }
 
@@ -119,7 +117,7 @@ android {
         generateLocaleConfig = true
     }
 
-    namespace = "com.github.libretube"
+    namespace = "io.github.theioihub.ytuber"
 }
 
 dependencies {

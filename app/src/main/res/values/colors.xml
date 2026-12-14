@@ -271,84 +271,84 @@
     <color name="purple_md_theme_dark_inversePrimary">#9B3489</color>
 
     // Colors without comments seem to be not used
-    <color name="monochrome_theme_light_primary">#616161</color>
+    <color name="monochrome_theme_light_primary">#0F0F0F</color>
     // LibreTube Logo, Hyperlinks and on-off switch (on status: filling) (also influence on the
     navbar colour)
     <color name="monochrome_theme_light_onPrimary">#FFFFFF</color>
     // on-off switch (on status: circle)
-    <color name="monochrome_theme_light_primaryContainer">#DCDCDC</color>
-    <color name="monochrome_theme_light_onPrimaryContainer">#272727</color>
-    <color name="monochrome_theme_light_secondary">#797979</color>
+    <color name="monochrome_theme_light_primaryContainer">#F2F2F2</color>
+    <color name="monochrome_theme_light_onPrimaryContainer">#0F0F0F</color>
+    <color name="monochrome_theme_light_secondary">#606060</color>
     // Headline Text
-    <color name="monochrome_theme_light_onSecondary">#B39494</color>
+    <color name="monochrome_theme_light_onSecondary">#FFFFFF</color>
     // SponsorBlock marker
-    <color name="monochrome_theme_light_secondaryContainer">#DCDCDC</color>
+    <color name="monochrome_theme_light_secondaryContainer">#F2F2F2</color>
     // NavBar Icon Container (selected)
-    <color name="monochrome_theme_light_onSecondaryContainer">#272727</color>
+    <color name="monochrome_theme_light_onSecondaryContainer">#0F0F0F</color>
     // Navbar Icon (selected)
-    <color name="monochrome_theme_light_tertiary">#DCDCDC</color>
-    <color name="monochrome_theme_light_onTertiary">#272727</color>
-    <color name="monochrome_theme_light_tertiaryContainer">#DCDCDC</color>
-    <color name="monochrome_theme_light_onTertiaryContainer">#272727</color>
-    <color name="monochrome_theme_light_error">#DCDCDC</color>
-    <color name="monochrome_theme_light_errorContainer">#DCDCDC</color>
-    <color name="monochrome_theme_light_onError">#272727</color>
-    <color name="monochrome_theme_light_onErrorContainer">#272727</color>
+    <color name="monochrome_theme_light_tertiary">#F2F2F2</color>
+    <color name="monochrome_theme_light_onTertiary">#0F0F0F</color>
+    <color name="monochrome_theme_light_tertiaryContainer">#F2F2F2</color>
+    <color name="monochrome_theme_light_onTertiaryContainer">#0F0F0F</color>
+    <color name="monochrome_theme_light_error">#BA1A1A</color>
+    <color name="monochrome_theme_light_errorContainer">#FFDAD6</color>
+    <color name="monochrome_theme_light_onError">#FFFFFF</color>
+    <color name="monochrome_theme_light_onErrorContainer">#410002</color>
     <color name="monochrome_theme_light_background">#FFFFFF</color>
     // Background (Settings and home)
-    <color name="monochrome_theme_light_onBackground">#272727</color>
+    <color name="monochrome_theme_light_onBackground">#0F0F0F</color>
     <color name="monochrome_theme_light_surface">#FFFFFF</color>
     // Navbar and Flyouts (uses also the "primary" color)
-    <color name="monochrome_theme_light_onSurface">#272727</color>
+    <color name="monochrome_theme_light_onSurface">#0F0F0F</color>
     // NavBar Text (selected) and some Flyout Headlines
-    <color name="monochrome_theme_light_surfaceVariant">#DCDCDC</color>
+    <color name="monochrome_theme_light_surfaceVariant">#F2F2F2</color>
     // on-off switch (off status: filling)
-    <color name="monochrome_theme_light_onSurfaceVariant">#353535</color>
+    <color name="monochrome_theme_light_onSurfaceVariant">#606060</color>
     // text in Flyouts, Animation color (subscription button)
-    <color name="monochrome_theme_light_outline">#797979</color>
+    <color name="monochrome_theme_light_outline">#8A8A8A</color>
     // on-off switch (off status: border)
-    <color name="monochrome_theme_light_inverseOnSurface">#DCDCDC</color>
-    <color name="monochrome_theme_light_inverseSurface">#606060</color>
-    <color name="monochrome_theme_light_inversePrimary">#C1C1C1</color>
-    <color name="monochrome_theme_dark_primary">#959595</color>
+    <color name="monochrome_theme_light_inverseOnSurface">#F2F2F2</color>
+    <color name="monochrome_theme_light_inverseSurface">#0F0F0F</color>
+    <color name="monochrome_theme_light_inversePrimary">#AAAAAA</color>
+    <color name="monochrome_theme_dark_primary">#F1F1F1</color>
     // LibreTube Logo, Hyperlinks and on-off switch (on status: filling) (also influence on the
     navbar colour)
-    <color name="monochrome_theme_dark_onPrimary">#161616</color>
+    <color name="monochrome_theme_dark_onPrimary">#0F0F0F</color>
     // on-off switch (on status: circle)
-    <color name="monochrome_theme_dark_primaryContainer">#4D4D4D</color>
-    <color name="monochrome_theme_dark_onPrimaryContainer">#A3A3A3</color>
-    <color name="monochrome_theme_dark_secondary">#A3A3A3</color>
+    <color name="monochrome_theme_dark_primaryContainer">#272727</color>
+    <color name="monochrome_theme_dark_onPrimaryContainer">#F1F1F1</color>
+    <color name="monochrome_theme_dark_secondary">#AAAAAA</color>
     // Headline Text
-    <color name="monochrome_theme_dark_onSecondary">#886A6A</color>
+    <color name="monochrome_theme_dark_onSecondary">#0F0F0F</color>
     // SponsorBlock marker
-    <color name="monochrome_theme_dark_secondaryContainer">#4D4D4D</color>
+    <color name="monochrome_theme_dark_secondaryContainer">#272727</color>
     // NavBar Icon Container (selected)
-    <color name="monochrome_theme_dark_onSecondaryContainer">#CCCCCC</color>
+    <color name="monochrome_theme_dark_onSecondaryContainer">#F1F1F1</color>
     // Navbar Icon Color (selected)
-    <color name="monochrome_theme_dark_tertiary">#4D4D4D</color>
-    <color name="monochrome_theme_dark_onTertiary">#A3A3A3</color>
-    <color name="monochrome_theme_dark_tertiaryContainer">#4D4D4D</color>
-    <color name="monochrome_theme_dark_onTertiaryContainer">#A3A3A3</color>
-    <color name="monochrome_theme_dark_error">#4D4D4D</color>
-    <color name="monochrome_theme_dark_errorContainer">#4D4D4D</color>
-    <color name="monochrome_theme_dark_onError">#A3A3A3</color>
-    <color name="monochrome_theme_dark_onErrorContainer">#A3A3A3</color>
-    <color name="monochrome_theme_dark_background">#161616</color>
+    <color name="monochrome_theme_dark_tertiary">#272727</color>
+    <color name="monochrome_theme_dark_onTertiary">#F1F1F1</color>
+    <color name="monochrome_theme_dark_tertiaryContainer">#272727</color>
+    <color name="monochrome_theme_dark_onTertiaryContainer">#F1F1F1</color>
+    <color name="monochrome_theme_dark_error">#FFB4AB</color>
+    <color name="monochrome_theme_dark_errorContainer">#93000A</color>
+    <color name="monochrome_theme_dark_onError">#690005</color>
+    <color name="monochrome_theme_dark_onErrorContainer">#FFDAD6</color>
+    <color name="monochrome_theme_dark_background">#0F0F0F</color>
     // Background (Settings and home)
-    <color name="monochrome_theme_dark_onBackground">#A3A3A3</color>
-    <color name="monochrome_theme_dark_surface">#161616</color>
+    <color name="monochrome_theme_dark_onBackground">#F1F1F1</color>
+    <color name="monochrome_theme_dark_surface">#0F0F0F</color>
     // Navbar and Flyouts (uses also the "primary" color)
-    <color name="monochrome_theme_dark_onSurface">#BDBDBD</color>
+    <color name="monochrome_theme_dark_onSurface">#F1F1F1</color>
     // NavBar Text (selected) and some Flyout Headlines
-    <color name="monochrome_theme_dark_surfaceVariant">#4D4D4D</color>
+    <color name="monochrome_theme_dark_surfaceVariant">#272727</color>
     // on-off switch (off status: filling)
-    <color name="monochrome_theme_dark_onSurfaceVariant">#A3A3A3</color>
+    <color name="monochrome_theme_dark_onSurfaceVariant">#AAAAAA</color>
     // text in Flyouts, Animation color (subscription button)
-    <color name="monochrome_theme_dark_outline">#A3A3A3</color>
+    <color name="monochrome_theme_dark_outline">#717171</color>
     // on-off switch (off status: border)
-    <color name="monochrome_theme_dark_inverseOnSurface">#404040</color>
-    <color name="monochrome_theme_dark_inverseSurface">#C3C3C3</color>
-    <color name="monochrome_theme_dark_inversePrimary">#707070</color>
+    <color name="monochrome_theme_dark_inverseOnSurface">#0F0F0F</color>
+    <color name="monochrome_theme_dark_inverseSurface">#F1F1F1</color>
+    <color name="monochrome_theme_dark_inversePrimary">#606060</color>
 
     <color name="violet_theme_light_primary">#714AAA</color>
     <color name="violet_theme_light_onPrimary">#FFFFFF</color>

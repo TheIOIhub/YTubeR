@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="?android:colorBackground">
 
-    <com.github.libretube.ui.views.CustomSwipeToRefresh
+    <io.github.theioihub.ytuber.ui.views.CustomSwipeToRefresh
         android:id="@+id/refresh"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -78,6 +78,33 @@
                     app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
                 <LinearLayout
+                    android:id="@+id/shortsTV"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        style="@style/HomeCategoryTitle"
+                        android:text="@string/yt_shorts"
+                        app:drawableStartCompat="@drawable/ic_short" />
+
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/shortsRV"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:orientation="horizontal"
+                    android:visibility="gone"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:visibility="visible" />
+
+                <LinearLayout
                     android:id="@+id/trendingTV"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -130,7 +157,7 @@
                         android:nestedScrollingEnabled="false"
                         android:visibility="gone"
                         app:layoutManager="androidx.recyclerview.widget.GridLayoutManager"
-                        app:spanCount="2" />
+                        app:spanCount="@integer/home_span_count" />
 
                 </RelativeLayout>
 
@@ -190,7 +217,7 @@
 
         </ScrollView>
 
-    </com.github.libretube.ui.views.CustomSwipeToRefresh>
+    </io.github.theioihub.ytuber.ui.views.CustomSwipeToRefresh>
 
     <LinearLayout
         android:id="@+id/nothing_here"
