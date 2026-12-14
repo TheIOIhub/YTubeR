@@ -44,6 +44,11 @@ Added in YTubeR 0.2.1:
 - Shorts feed draws from more channels in shuffled order and supports pull-to-refresh
 - Release builds are now signed with the project release key
 
+Added in YTubeR 0.2.2:
+
+- Fixed a crash when entering fullscreen or rotating the phone from a video
+- Tapping a short on the home screen now opens it in the fullscreen Shorts tab
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -52,7 +57,8 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.2** - Shorts full-screen tab player; player redesign
   continues next: volume/brightness gestures with HUD, pinch-to-zoom and
   screen-stretch modes
-- **0.2.1** - home and Shorts modernization (this release)
+- **0.2.1** - home and Shorts modernization
+- **0.2.2** - fullscreen crash fix and home Shorts tap navigation (this release)
 - **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)
