@@ -514,6 +514,11 @@
     <string name="podcasts">Подкасти</string>
     <string name="trailers">Трейлери</string>
     <string name="music">Музика</string>
+    <string name="travel">Подорожі</string>
+    <string name="mixes">Мікси</string>
+    <string name="films">Фільми</string>
+    <string name="wildlife">Жива природа</string>
+    <string name="recent_uploads">Нещодавні завантаження</string>
     <string name="createNewPlaylist">Створити новий список відтворення</string>
     <string name="include_timestamp_in_filename">Включити позначку часу в назву файлу</string>
     <string name="unsubscribe_snackbar_message">Успішно відписано від %1$s</string>

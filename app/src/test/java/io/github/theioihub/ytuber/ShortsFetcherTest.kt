@@ -2,7 +2,11 @@ package io.github.theioihub.ytuber
 
 import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.ShortsSourceKind
+import io.github.theioihub.ytuber.api.SEARCH_TRENDING_CATEGORIES
 import io.github.theioihub.ytuber.api.TrendingCategory
+import io.github.theioihub.ytuber.api.isSearchBacked
+import io.github.theioihub.ytuber.api.nextTrendingOffset
+import io.github.theioihub.ytuber.api.trendingSearchQuery
 import io.github.theioihub.ytuber.api.decodeAllTrendingToken
 import io.github.theioihub.ytuber.api.advanceAllTrendingRotation
 import io.github.theioihub.ytuber.api.encodeAllTrendingToken
@@ -145,6 +149,47 @@ class ShortsFetcherTest {
         assertEquals("Trending", TrendingCategory.ALL.kioskId())
         assertEquals("trending_gaming", TrendingCategory.GAMING.kioskId())
         assertEquals("trending_music", TrendingCategory.MUSIC.kioskId())
+    }
+
+    @Test
+    fun `new trending categories exist and are search-backed`() {
+        val newCategories = listOf(
+            TrendingCategory.TRAVEL,
+            TrendingCategory.MIXES,
+            TrendingCategory.FILMS,
+            TrendingCategory.WILDLIFE,
+            TrendingCategory.RECENT
+        )
+
+        newCategories.forEach { category ->
+            assertEquals("$category must be search-backed", true, category.isSearchBacked)
+            assertEquals("", category.kioskId())
+        }
+        assertEquals(newCategories.toSet(), SEARCH_TRENDING_CATEGORIES)
+        assertEquals(TrendingCategory.ALL, TrendingCategory.entries.first())
+        assertEquals(false, TrendingCategory.GAMING.isSearchBacked)
+        assertEquals(false, TrendingCategory.ALL.isSearchBacked)
+    }
+
+    @Test
+    fun `trendingSearchQuery localizes by region`() {
+        assertEquals("подорожі", trendingSearchQuery(TrendingCategory.TRAVEL, "UA"))
+        assertEquals("travel", trendingSearchQuery(TrendingCategory.TRAVEL, "US"))
+        assertEquals("жива природа", trendingSearchQuery(TrendingCategory.WILDLIFE, "UA"))
+        assertEquals("wildlife", trendingSearchQuery(TrendingCategory.WILDLIFE, "US"))
+        assertEquals("нові відео", trendingSearchQuery(TrendingCategory.RECENT, "UA"))
+        assertEquals("latest videos", trendingSearchQuery(TrendingCategory.RECENT, "US"))
+        assertEquals("movies", trendingSearchQuery(TrendingCategory.FILMS, "US"))
+        assertEquals("mix", trendingSearchQuery(TrendingCategory.MIXES, "US"))
+    }
+
+    @Test
+    fun `nextTrendingOffset advances on forced refresh and cycles`() {
+        assertEquals(1, nextTrendingOffset(current = 0, forceRefresh = true, changed = false))
+        assertEquals(0, nextTrendingOffset(current = 3, forceRefresh = true, changed = false))
+        assertEquals(2, nextTrendingOffset(current = 2, forceRefresh = false, changed = false))
+        assertEquals(0, nextTrendingOffset(current = 2, forceRefresh = true, changed = true))
+        assertEquals(0, nextTrendingOffset(current = 2, forceRefresh = false, changed = true))
     }
 
     @Test

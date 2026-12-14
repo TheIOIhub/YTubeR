@@ -535,6 +535,11 @@
     <string name="podcasts">Podcasts</string>
     <string name="trailers">Trailers</string>
     <string name="music">Music</string>
+    <string name="travel">Travel</string>
+    <string name="mixes">Mixes</string>
+    <string name="films">Films</string>
+    <string name="wildlife">Wildlife</string>
+    <string name="recent_uploads">Recent uploads</string>
     <string name="include_timestamp_in_filename">Include timestamp in filename</string>
     <string name="did_you_mean">Did you mean:</string>
     <string name="showing_results_for">Showing results for:</string>

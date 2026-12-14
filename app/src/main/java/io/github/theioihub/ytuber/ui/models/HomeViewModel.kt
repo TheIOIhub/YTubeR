@@ -9,6 +9,7 @@ import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.PlaylistsHelper
 import io.github.theioihub.ytuber.api.SubscriptionHelper
 import io.github.theioihub.ytuber.api.TrendingCategory
+import io.github.theioihub.ytuber.api.nextTrendingOffset
 import io.github.theioihub.ytuber.api.obj.Playlists
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.constants.PreferenceKeys
@@ -54,11 +55,18 @@ class HomeViewModel : ViewModel() {
 
     private var loadHomeJob: Job? = null
 
+    // Per-category refresh cursor: each forced refresh advances one page
+    // (cycling 0..MAX) instead of re-fetching the identical first page.
+    private val trendingOffsets = mutableMapOf<TrendingCategory, Int>()
+    private var lastTrendingCategory: TrendingCategory? = null
+    private var lastTrendingRegion: String? = null
+
     fun loadHomeFeed(
         context: Context,
         subscriptionsViewModel: SubscriptionsViewModel,
         visibleItems: Set<String>,
-        onUnusualLoadTime: () -> Unit
+        onUnusualLoadTime: () -> Unit,
+        forceRefresh: Boolean = false
     ) {
         isLoading.value = true
 
@@ -66,7 +74,7 @@ class HomeViewModel : ViewModel() {
         loadHomeJob = viewModelScope.launch {
             val result = async {
                 awaitAll(
-                    async { if (visibleItems.contains(TRENDING)) loadTrending(context) },
+                    async { if (visibleItems.contains(TRENDING)) loadTrending(context, forceRefresh) },
                     async { if (visibleItems.contains(FEATURED)) loadFeed(subscriptionsViewModel) },
                     async { if (visibleItems.contains(BOOKMARKS)) loadBookmarks() },
                     async { if (visibleItems.contains(PLAYLISTS)) loadPlaylists() },
@@ -85,15 +93,25 @@ class HomeViewModel : ViewModel() {
         }
     }
 
-    private suspend fun loadTrending(context: Context) {
+    private suspend fun loadTrending(context: Context, forceRefresh: Boolean) {
         val region = PreferenceHelper.getTrendingRegion(context)
         val category = PreferenceHelper.getString(
             PreferenceKeys.TRENDING_CATEGORY,
             DEFAULT_TRENDING_CATEGORY.name
         ).let { TrendingCategory.valueOf(it) }
 
+        val changed = category != lastTrendingCategory || region != lastTrendingRegion
+        val offset = nextTrendingOffset(
+            current = trendingOffsets[category] ?: 0,
+            forceRefresh = forceRefresh,
+            changed = changed
+        )
+        trendingOffsets[category] = offset
+        lastTrendingCategory = category
+        lastTrendingRegion = region
+
         val result = withContext(Dispatchers.IO) {
-            runCatching { MediaServiceRepository.instance.getTrending(region, category) }
+            runCatching { MediaServiceRepository.instance.getTrending(region, category, offset) }
                 .onFailure { android.util.Log.e("HomeViewModel", "Failed to load trending ($category)", it) }
                 .getOrNull()
         } ?: return

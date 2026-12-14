@@ -18,7 +18,15 @@ import io.github.theioihub.ytuber.obj.ChannelIdentifier
 interface MediaServiceRepository {
     fun getTrendingCategories(): List<TrendingCategory>
 
-    suspend fun getTrending(region: String, category: TrendingCategory): TrendingResult
+    /**
+     * [pageOffset] walks that many extra pages past the first page (used by
+     * Home pull-to-refresh so it surfaces new videos instead of page 1 again).
+     */
+    suspend fun getTrending(
+        region: String,
+        category: TrendingCategory,
+        pageOffset: Int = 0
+    ): TrendingResult
     suspend fun getTrendingNextPage(
         region: String,
         category: TrendingCategory,
@@ -60,7 +68,53 @@ enum class TrendingCategory(@StringRes val titleRes: Int) {
     TRAILERS(R.string.trailers),
     PODCASTS(R.string.podcasts),
     MUSIC(R.string.music),
-    LIVE(R.string.live)
+    LIVE(R.string.live),
+    TRAVEL(R.string.travel),
+    MIXES(R.string.mixes),
+    FILMS(R.string.films),
+    WILDLIFE(R.string.wildlife),
+    RECENT(R.string.recent_uploads)
+}
+
+/**
+ * Categories without an extractor kiosk: served by search instead (the
+ * bundled extractor only ships Trending/Gaming/MoviesTrailers/Podcasts/
+ * Music/Live kiosks). See `NewPipeMediaServiceRepository.fetchSearchTrending`.
+ */
+val SEARCH_TRENDING_CATEGORIES: Set<TrendingCategory> = setOf(
+    TrendingCategory.TRAVEL,
+    TrendingCategory.MIXES,
+    TrendingCategory.FILMS,
+    TrendingCategory.WILDLIFE,
+    TrendingCategory.RECENT
+)
+
+val TrendingCategory.isSearchBacked: Boolean get() = this in SEARCH_TRENDING_CATEGORIES
+
+/** Search query backing a search-based category, localized by trending [region]. */
+fun trendingSearchQuery(category: TrendingCategory, region: String): String {
+    val ukrainian = region.equals("UA", ignoreCase = true)
+    return when (category) {
+        TrendingCategory.TRAVEL -> if (ukrainian) "подорожі" else "travel"
+        TrendingCategory.MIXES -> if (ukrainian) "мікс" else "mix"
+        TrendingCategory.FILMS -> if (ukrainian) "фільми" else "movies"
+        TrendingCategory.WILDLIFE -> if (ukrainian) "жива природа" else "wildlife"
+        TrendingCategory.RECENT -> if (ukrainian) "нові відео" else "latest videos"
+        else -> category.name.lowercase()
+    }
+}
+
+/** Refresh page cursor cycles through offsets 0..3 (first page plus three walked pages). */
+const val MAX_TRENDING_PAGE_OFFSET = 3
+
+/**
+ * Next home-trending page offset: advances by one (cycling) only on a forced
+ * refresh with unchanged category/region; a category/region change resets to 0.
+ */
+fun nextTrendingOffset(current: Int, forceRefresh: Boolean, changed: Boolean): Int = when {
+    changed -> 0
+    !forceRefresh -> current.coerceIn(0, MAX_TRENDING_PAGE_OFFSET)
+    else -> (current.coerceIn(0, MAX_TRENDING_PAGE_OFFSET) + 1) % (MAX_TRENDING_PAGE_OFFSET + 1)
 }
 
 val DEFAULT_TRENDING_CATEGORY = TrendingCategory.ALL
@@ -156,7 +210,10 @@ fun decodeAllTrendingToken(token: String): Pair<Int, List<String?>> {
     return index to tokens
 }
 
-/** Extractor kiosk ids per category (note: the general trending kiosk is "Trending", capital T). */
+/**
+ * Extractor kiosk ids per category (note: the general trending kiosk is
+ * "Trending", capital T). Search-backed categories have no kiosk ("").
+ */
 fun TrendingCategory.kioskId(): String = when (this) {
     TrendingCategory.ALL -> "Trending"
     TrendingCategory.GAMING -> "trending_gaming"
@@ -164,4 +221,6 @@ fun TrendingCategory.kioskId(): String = when (this) {
     TrendingCategory.PODCASTS -> "trending_podcasts_episodes"
     TrendingCategory.MUSIC -> "trending_music"
     TrendingCategory.LIVE -> "live"
+    TrendingCategory.TRAVEL, TrendingCategory.MIXES, TrendingCategory.FILMS,
+    TrendingCategory.WILDLIFE, TrendingCategory.RECENT -> ""
 }

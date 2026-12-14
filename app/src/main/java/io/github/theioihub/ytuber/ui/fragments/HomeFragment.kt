@@ -16,6 +16,8 @@ import io.github.theioihub.ytuber.api.DEFAULT_TRENDING_CATEGORY
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.api.filterBlockedChannels
 import io.github.theioihub.ytuber.api.TrendingCategory
+import io.github.theioihub.ytuber.api.isSearchBacked
+import io.github.theioihub.ytuber.api.trendingSearchQuery
 import io.github.theioihub.ytuber.api.obj.Playlists
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.constants.PreferenceKeys
@@ -157,12 +159,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         binding.refresh.setOnRefreshListener {
             binding.refresh.isRefreshing = true
-            fetchHomeFeed()
+            fetchHomeFeed(forceRefresh = true)
         }
 
         binding.trendingRegion.setOnClickListener {
             TrendsFragment.showChangeRegionDialog(requireContext()) {
-                fetchHomeFeed()
+                fetchHomeFeed(forceRefresh = true)
             }
         }
 
@@ -193,13 +195,13 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         PreferenceKeys.TRENDING_CATEGORY,
                         trendingCategories[selected].name
                     )
-                    fetchHomeFeed()
+                    fetchHomeFeed(forceRefresh = true)
                 }
                 .show()
         }
 
         binding.refreshButton.setOnClickListener {
-            fetchHomeFeed()
+            fetchHomeFeed(forceRefresh = true)
         }
 
         binding.changeInstance.setOnClickListener {
@@ -238,7 +240,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         _binding = null
     }
 
-    private fun fetchHomeFeed() {
+    private fun fetchHomeFeed(forceRefresh: Boolean = false) {
         // Shared with the Shorts tab and loaded in the background so it
         // never blocks the home sections.
         sharedShortsViewModel.loadShorts(force = true)
@@ -250,7 +252,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             context = requireContext(),
             subscriptionsViewModel = subscriptionsViewModel,
             visibleItems = visibleItems,
-            onUnusualLoadTime = ::showChangeInstanceSnackBar
+            onUnusualLoadTime = ::showChangeInstanceSnackBar,
+            forceRefresh = forceRefresh
         )
     }
 
@@ -343,7 +346,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 trendingNextPage = result?.nextPage
                 result?.streams.orEmpty()
             } else {
-                val query = if (category == TrendingCategory.ALL) "trending" else category.name.lowercase()
+                val query = when {
+                    category == TrendingCategory.ALL -> "trending"
+                    category.isSearchBacked -> trendingSearchQuery(category, region)
+                    else -> category.name.lowercase()
+                }
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         if (!trendingSearchStarted) {

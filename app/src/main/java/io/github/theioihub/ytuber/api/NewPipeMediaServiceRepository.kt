@@ -30,6 +30,8 @@ import io.github.theioihub.ytuber.obj.ChannelIdentifier
 import io.github.theioihub.ytuber.ui.dialogs.ShareDialog.Companion.YOUTUBE_FRONTEND_URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.schabi.newpipe.extractor.InfoItem
@@ -270,13 +272,66 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
 
     override suspend fun getTrending(
         region: String,
-        category: TrendingCategory
-    ): io.github.theioihub.ytuber.api.obj.TrendingResult =
-        if (category == TrendingCategory.ALL) {
-            getAllTrending(region)
-        } else {
-            fetchSingleTrending(region, category)
+        category: TrendingCategory,
+        pageOffset: Int
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult = when {
+        category == TrendingCategory.ALL -> getAllTrending(region, pageOffset)
+        category.isSearchBacked -> fetchSearchTrending(region, category, pageOffset)
+        else -> walkKioskPages(region, category, pageOffset)
+    }
+
+    /** First kiosk page walked [pageOffset] continuations forward (refresh offset). */
+    private fun walkKioskPages(
+        region: String,
+        category: TrendingCategory,
+        pageOffset: Int
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        var result = fetchSingleTrending(region, category)
+        var remaining = pageOffset.coerceAtLeast(0)
+        while (remaining > 0) {
+            val token = result.nextPage ?: break
+            result = fetchSingleTrendingNextPage(region, category, token)
+            remaining--
         }
+        return result
+    }
+
+    /** Search-backed categories (no extractor kiosk): videos search per category. */
+    private suspend fun fetchSearchTrending(
+        region: String,
+        category: TrendingCategory,
+        pageOffset: Int
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val query = trendingSearchQuery(category, region)
+        var result = getSearchResults(query, "videos")
+        var remaining = pageOffset.coerceAtLeast(0)
+        while (remaining > 0) {
+            val token = result.nextpage ?: break
+            result = getSearchResultsNextPage(query, "videos", token)
+            remaining--
+        }
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+            streams = result.items
+                .filter { it.type == StreamItem.TYPE_STREAM }
+                .map { it.toStreamItem() },
+            nextPage = result.nextpage
+        )
+    }
+
+    private suspend fun fetchSearchTrendingNextPage(
+        region: String,
+        category: TrendingCategory,
+        nextPage: String
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val query = trendingSearchQuery(category, region)
+        val result = getSearchResultsNextPage(query, "videos", nextPage)
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+            streams = result.items
+                .filter { it.type == StreamItem.TYPE_STREAM }
+                .map { it.toStreamItem() },
+            nextPage = result.nextpage
+        )
+    }
 
     private fun fetchSingleTrending(
         region: String,
@@ -292,12 +347,15 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
         )
     }
 
-    private fun getAllTrending(region: String): io.github.theioihub.ytuber.api.obj.TrendingResult {
+    private suspend fun getAllTrending(
+        region: String,
+        pageOffset: Int
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult = coroutineScope {
         val results = ALL_TRENDING_CATEGORIES.map { category ->
-            runCatching { fetchSingleTrending(region, category) }.getOrNull()
-        }
+            async { runCatching { walkKioskPages(region, category, pageOffset) }.getOrNull() }
+        }.awaitAll()
         val tokens = results.map { it?.nextPage }
-        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+        io.github.theioihub.ytuber.api.obj.TrendingResult(
             streams = interleaveTrendingStreams(results.map { it?.streams.orEmpty() }),
             nextPage = if (tokens.any { it != null }) encodeAllTrendingToken(0, tokens) else null
         )
@@ -307,12 +365,11 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
         region: String,
         category: TrendingCategory,
         nextPage: String
-    ): io.github.theioihub.ytuber.api.obj.TrendingResult =
-        if (category == TrendingCategory.ALL) {
-            getAllTrendingNextPage(region, nextPage)
-        } else {
-            fetchSingleTrendingNextPage(region, category, nextPage)
-        }
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult = when {
+        category == TrendingCategory.ALL -> getAllTrendingNextPage(region, nextPage)
+        category.isSearchBacked -> fetchSearchTrendingNextPage(region, category, nextPage)
+        else -> fetchSingleTrendingNextPage(region, category, nextPage)
+    }
 
     private fun fetchSingleTrendingNextPage(
         region: String,
