@@ -162,7 +162,7 @@ data class ShortsPage(
     val filter: String,
     /** Channel Shorts-tab data → token of its next page, for pagination. */
     val channelNextPages: Map<String, String> = emptyMap(),
-    /** SPIKE: Innertube reel continuation token (`sequenceParams` for the next page). */
+    /** Innertube reel continuation token (`sequenceParams` for the next page). */
     val reelContinuation: String? = null
 )
 
@@ -176,16 +176,15 @@ private data class ChannelShortsResult(
 /**
  * Fetches shorts for the home shelf and the Shorts tab.
  *
+ * Primary discovery is the Innertube reel sequence (`ReelShortsFetcher`):
+ * open-ended, fresh on every load, paginated by continuation token, with a
+ * persistent seen-store so shown shorts do not repeat across sessions.
  * The bundled extractor has no working `shorts` search filter (searching
  * with it returns nothing, and results are not flagged `isShort`), so the
- * reliable source is each channel's Shorts tab — the same data the channel
- * page shows. Shorts from the user's subscription feed are merged in when
- * available; seed channels are resolved by name and their Shorts tabs are
- * aggregated with the feed into per-channel queues that are interleaved
- * round-robin, so a channel cannot repeat until every other channel has
- * appeared once. Further pages fetch the next tab page from each channel.
- * Resolved tab tokens are cached in-process so repeat loads cost one
- * extractor call per channel instead of three. Channels that fail to
+ * fallback aggregates each seed channel's Shorts tab — the same data the
+ * channel page shows — interleaved round-robin with subscription-feed
+ * shorts. Resolved tab tokens are cached in-process so repeat loads cost
+ * one extractor call per channel instead of three. Channels that fail to
  * resolve/load are skipped individually.
  */
 object ShortsFetcher {
@@ -197,17 +196,14 @@ object ShortsFetcher {
     private const val ITEMS_PER_CHANNEL = 5
     private const val NEXT_ITEMS_PER_CHANNEL = 3
 
-    /** SPIKE: discover shorts via Innertube reel sequence; fall back on failure. */
-    private const val USE_REEL_SPIKE = true
-
     private val tabDataCache = mutableMapOf<String, String>()
 
     suspend fun fetchFirstPage(): ShortsPage {
-        if (USE_REEL_SPIKE) {
-            runCatching { ReelShortsFetcher.fetchFirstPage() }.getOrNull()
-                ?.takeIf { it.items.isNotEmpty() }
-                ?.let { return it }
-        }
+        // Primary discovery: the Innertube reel sequence. The channel-tab
+        // aggregation below is the fallback when the reel endpoint fails.
+        runCatching { ReelShortsFetcher.fetchFirstPage() }.getOrNull()
+            ?.takeIf { it.items.isNotEmpty() }
+            ?.let { return it }
         val repository = MediaServiceRepository.instance
 
         val blockedKeys = PreferenceHelper.getBlockedChannelKeys()
@@ -250,6 +246,9 @@ object ShortsFetcher {
         }
 
         val items = mergeShortPages(emptyList(), interleaveByChannel(groups.shuffled()))
+        // Record (but do not filter) seen ids on the legacy path: its pool is
+        // fixed, so filtering would eventually empty the fallback feed.
+        PreferenceHelper.recordSeenShorts(items.map { it.url.orEmpty().toID() })
         val channelNextPages = seedResults
             .mapNotNull { result -> result.nextPage?.let { result.tabData to it } }
             .toMap()
@@ -263,7 +262,7 @@ object ShortsFetcher {
     }
 
     suspend fun fetchNextPage(page: ShortsPage): ShortsPage {
-        if (USE_REEL_SPIKE && page.reelContinuation != null) {
+        if (page.reelContinuation != null) {
             runCatching { ReelShortsFetcher.fetchNextPage(page) }.getOrNull()?.let { return it }
         }
         if (page.channelNextPages.isEmpty()) {
@@ -298,6 +297,7 @@ object ShortsFetcher {
             lastChannelKey
         )
         val items = mergeShortPages(emptyList(), interleaveByChannel(batchGroups))
+        PreferenceHelper.recordSeenShorts(items.map { it.url.orEmpty().toID() })
         // Preserve a failed channel's token for a later retry; a successful
         // fetch without a next token means that channel is exhausted.
         val channelNextPages = results

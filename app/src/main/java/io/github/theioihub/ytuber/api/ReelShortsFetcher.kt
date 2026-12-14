@@ -1,12 +1,16 @@
 package io.github.theioihub.ytuber.api
 
-import android.util.Log
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.extensions.parallelMap
+import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
+import io.github.theioihub.ytuber.repo.FeedRefresh
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
@@ -22,19 +26,17 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
- * SPIKE (branch spike/shorts-innertube-reel): discovery of shorts through the
- * Innertube `reel/reel_watch_sequence` endpoint — the same sequence the
- * official YouTube Shorts tab paginates — instead of aggregating per-channel
- * Shorts tabs. Playback is unchanged: candidates are enriched through the
- * existing `getStreams` pipeline and played by the existing player, so this
- * spike only replaces *discovery*.
+ * Discovery of shorts through the Innertube `reel/reel_watch_sequence`
+ * endpoint — the same sequence the official YouTube Shorts tab paginates —
+ * instead of aggregating per-channel Shorts tabs. Playback is unchanged:
+ * candidates are enriched through the existing `getStreams` pipeline and
+ * played by the existing player, so this only replaces *discovery*.
  *
- * Verified against the live endpoint (2026-12-15) from a desktop probe:
- * unauthenticated WEB context works, a raw (not URL-encoded) continuation
- * token paginates, and fresh calls return fresh sequences (refresh works).
- * Entries carry only videoId + thumbnail; title/channel are filled from
- * `getStreams`. If this proves fragile on device, fall back to the
- * discovery-pool design (option B) and delete this file.
+ * Verified against the live endpoint (2026-12-15): unauthenticated WEB
+ * context works, a raw (not URL-encoded) continuation token paginates, and
+ * fresh calls return fresh sequences (refresh works). Entries carry only
+ * videoId + thumbnail; title/channel are filled from `getStreams`.
+ * `ShortsFetcher` falls back to channel-tab aggregation on any failure.
  */
 
 data class ReelCandidate(val videoId: String, val thumbnailUrl: String?)
@@ -100,29 +102,56 @@ fun parseReelPage(json: String): ReelPageData {
 }
 
 object ReelShortsFetcher {
-    private const val TAG = "ReelSpike"
     private const val API_KEY = "AIzaSyAO_FJ2SlqU8QSTEHLGCilw_Y9_11qcW8F"
+
+    // Verified working 2026-12-15. If reel calls start failing (HTTP 400),
+    // bump this to a current WEB clientVersion — a one-line maintenance fix;
+    // until then ShortsFetcher's legacy fallback keeps the tab functional.
     private const val CLIENT_VERSION = "2.20260708.00.00"
     private const val FIRST_PAGE_TARGET = 16
     private const val NEXT_PAGE_TARGET = 16
     private const val ENRICH_CONCURRENCY = 4
+    private const val STREAMS_CACHE_CAP = 32
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    suspend fun fetchFirstPage(): ShortsPage {
-        val started = System.currentTimeMillis()
-        val (items, token) = collectPages(
-            firstParams = encodeReelSequenceParams(shortId = null, number = 10),
-            target = FIRST_PAGE_TARGET,
-            maxCalls = 4
-        )
-        Log.w(TAG, "firstPage items=$items token=${token != null} ms=${System.currentTimeMillis() - started}")
-        val enriched = enrich(items)
-        return ShortsPage(
-            items = enriched,
+    // Streams fetched during enrichment, so the player fragment does not have
+    // to call getStreams again for items already enriched here.
+    private val streamsCache = LinkedHashMap<String, Streams>()
+
+    fun getCachedStreams(videoId: String): Streams? =
+        synchronized(streamsCache) { streamsCache[videoId] }
+
+    private fun putCachedStreams(videoId: String, streams: Streams) {
+        synchronized(streamsCache) {
+            streamsCache[videoId] = streams
+            while (streamsCache.size > STREAMS_CACHE_CAP) {
+                streamsCache.remove(streamsCache.keys.first())
+            }
+        }
+    }
+
+    suspend fun fetchFirstPage(): ShortsPage = coroutineScope {
+        val seeded = PreferenceHelper.getShortsSeedId()?.let { seedId ->
+            runCatching {
+                collectPages(encodeReelSequenceParams(seedId, number = 10), FIRST_PAGE_TARGET, maxCalls = 3)
+            }.getOrNull()
+        }
+        val (candidates, token) = seeded?.takeIf { it.first.isNotEmpty() }
+            ?: collectPages(encodeReelSequenceParams(shortId = null, number = 10), FIRST_PAGE_TARGET, maxCalls = 4)
+
+        // Enrichment and the (10s-capped) subscription feed read run in parallel.
+        val enrichedDeferred = async { enrich(candidates) }
+        val excludedIds = candidates.map { it.videoId }.toSet()
+        val subsDeferred = async { fetchSubscriptionShorts(excludedIds) }
+        val enriched = enrichedDeferred.await()
+        val merged = injectSubscriptionShorts(enriched, subsDeferred.await())
+        PreferenceHelper.recordSeenShorts(merged.map { it.url.orEmpty().toID() })
+        ShortsPage(
+            items = merged,
             nextPage = null,
             query = "",
             filter = "reel",
@@ -133,33 +162,49 @@ object ReelShortsFetcher {
 
     suspend fun fetchNextPage(page: ShortsPage): ShortsPage {
         val token = page.reelContinuation ?: return page.copy(items = emptyList())
-        val started = System.currentTimeMillis()
-        val (items, nextToken) = collectPages(token, NEXT_PAGE_TARGET, maxCalls = 3)
-        Log.w(TAG, "nextPage items=$items ms=${System.currentTimeMillis() - started}")
-        val enriched = enrich(items)
+        val (candidates, nextToken) = collectPages(token, NEXT_PAGE_TARGET, maxCalls = 3)
+        val enriched = enrich(candidates)
         return page.copy(items = enriched, reelContinuation = nextToken)
     }
 
-    /** Follows continuation pages until [target] candidates or [maxCalls] calls. */
+    /**
+     * Subscription shorts from the local feed DB (never blocks the page:
+     * 10s timeout, any failure yields none), capped at 2 per channel and
+     * excluding ids already on the page or in the seen-store window.
+     */
+    private suspend fun fetchSubscriptionShorts(excludeIds: Set<String>): List<StreamItem> {
+        val feed = withTimeoutOrNull(10_000) {
+            runCatching { SubscriptionHelper.getFeed(FeedRefresh.Automatically) }
+                .getOrNull().orEmpty()
+        }?.let {
+            filterBlockedChannels(selectShorts(it), PreferenceHelper.getBlockedChannelKeys())
+        }.orEmpty()
+        if (feed.isEmpty()) return emptyList()
+        val seenIds = PreferenceHelper.getSeenShortIds() + excludeIds
+        return groupShortsByChannel(feed, maxPerChannel = 2).flatten()
+            .filter { it.url.orEmpty().toID() !in seenIds }
+    }
+
+    /** Follows continuation pages until [target] unseen candidates or [maxCalls] calls. */
     private suspend fun collectPages(
         firstParams: String,
         target: Int,
         maxCalls: Int
     ): Pair<List<ReelCandidate>, String?> {
         val (hl, gl) = localeParams()
+        val excluded = PreferenceHelper.getSeenShortIds().toMutableSet()
         val collected = mutableListOf<ReelCandidate>()
-        val seen = mutableSetOf<String>()
         var params: String? = firstParams
         var calls = 0
         while (params != null && collected.size < target && calls < maxCalls) {
             val page = fetchReelPage(params, hl, gl)
             calls++
-            for (candidate in page.candidates) {
-                if (seen.add(candidate.videoId)) collected += candidate
-            }
+            val fresh = unseenCandidates(page.candidates, excluded)
+            excluded += fresh.map { it.videoId }
+            collected += fresh
             params = page.continuationToken
         }
-        Log.w(TAG, "collect calls=$calls candidates=${collected.size}")
+        PreferenceHelper.recordSeenShorts(collected.map { it.videoId })
         return collected to params
     }
 
@@ -189,18 +234,12 @@ object ReelShortsFetcher {
                 )
                 .post(body.toRequestBody("application/json".toMediaType()))
                 .build()
-            try {
-                client.newCall(request).execute().use { response ->
-                    val text = response.body.string()
-                    if (!response.isSuccessful) {
-                        Log.w(TAG, "reel HTTP ${response.code}: ${text.take(300)}")
-                        throw IOException("reel_watch_sequence HTTP ${response.code}")
-                    }
-                    parseReelPage(text)
+            client.newCall(request).execute().use { response ->
+                val text = response.body.string()
+                if (!response.isSuccessful) {
+                    throw IOException("reel_watch_sequence HTTP ${response.code}: ${text.take(300)}")
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "reel call failed: ${e.message}")
-                throw e
+                parseReelPage(text)
             }
         }
 
@@ -209,20 +248,16 @@ object ReelShortsFetcher {
         if (candidates.isEmpty()) return emptyList()
         val repository = MediaServiceRepository.instance
         val blockedKeys = PreferenceHelper.getBlockedChannelKeys()
-        val started = System.currentTimeMillis()
         val items = candidates.chunked(ENRICH_CONCURRENCY).flatMap { batch ->
             batch.parallelMap { candidate ->
                 runCatching { repository.getStreams(candidate.videoId) }.getOrNull()
-                    ?.let { streams -> candidate.toShortStreamItem(streams) }
+                    ?.let { streams ->
+                        putCachedStreams(candidate.videoId, streams)
+                        candidate.toShortStreamItem(streams)
+                    }
             }.filterNotNull()
         }
-        val filtered = filterBlockedChannels(items, blockedKeys)
-        Log.w(
-            TAG,
-            "enrich in=${candidates.size} out=${filtered.size} " +
-                "blocked=${items.size - filtered.size} ms=${System.currentTimeMillis() - started}"
-        )
-        return filtered
+        return filterBlockedChannels(items, blockedKeys)
     }
 
     private fun ReelCandidate.toShortStreamItem(streams: Streams): StreamItem = StreamItem(
