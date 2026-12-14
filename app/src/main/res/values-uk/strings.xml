@@ -267,6 +267,8 @@
     <string name="layout">Вигляд</string>
     <string name="audio_track">Звукова доріжка</string>
     <string name="dont_recommend_channel">Не рекомендувати канал</string>
+    <string name="live_chat">Живий чат</string>
+    <string name="live_chat_unavailable">Живий чат для цієї трансляції недоступний</string>
     <string name="blocked_channels">Заблоковані канали</string>
     <string name="channel_blocked">Канал заблоковано: %1$s</string>
     <string name="no_blocked_channels">Немає заблокованих каналів</string>

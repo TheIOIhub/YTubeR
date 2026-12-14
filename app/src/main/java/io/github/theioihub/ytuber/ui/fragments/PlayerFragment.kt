@@ -718,7 +718,12 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             updateMaxSheetHeight()
             commentsViewModel.videoIdLiveData.updateIfChanged(videoId)
             CommentsSheet()
-                .apply { arguments = bundleOf(IntentData.channelAvatar to streams.uploaderAvatar) }
+                .apply {
+                    arguments = bundleOf(
+                        IntentData.channelAvatar to streams.uploaderAvatar,
+                        IntentData.isLive to streams.isLive
+                    )
+                }
                 .show(childFragmentManager)
         }
 

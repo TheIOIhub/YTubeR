@@ -11,8 +11,10 @@ import androidx.fragment.app.commit
 import androidx.fragment.app.replace
 import androidx.fragment.app.setFragmentResult
 import io.github.theioihub.ytuber.R
+import io.github.theioihub.ytuber.constants.IntentData
 import io.github.theioihub.ytuber.databinding.CommentsSheetBinding
 import io.github.theioihub.ytuber.ui.fragments.CommentsMainFragment
+import io.github.theioihub.ytuber.ui.fragments.LiveChatFragment
 import io.github.theioihub.ytuber.ui.models.CommonPlayerViewModel
 
 class CommentsSheet : ExpandablePlayerSheet(R.layout.comments_sheet) {
@@ -51,7 +53,12 @@ class CommentsSheet : ExpandablePlayerSheet(R.layout.comments_sheet) {
         binding.btnClose.setOnClickListener { dismiss() }
 
         childFragmentManager.commit {
-            replace<CommentsMainFragment>(R.id.commentFragContainer, args = arguments)
+            // Streams have live chat instead of standard comments.
+            if (arguments?.getBoolean(IntentData.isLive) == true) {
+                replace<LiveChatFragment>(R.id.commentFragContainer, args = arguments)
+            } else {
+                replace<CommentsMainFragment>(R.id.commentFragContainer, args = arguments)
+            }
         }
     }
 
