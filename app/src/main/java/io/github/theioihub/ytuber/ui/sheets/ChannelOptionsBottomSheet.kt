@@ -2,7 +2,10 @@ package io.github.theioihub.ytuber.ui.sheets
 
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import androidx.core.os.bundleOf
+import com.google.android.material.snackbar.Snackbar
+import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.MediaServiceRepository
 import io.github.theioihub.ytuber.constants.IntentData
 import io.github.theioihub.ytuber.enums.ShareObjectType
@@ -11,6 +14,7 @@ import io.github.theioihub.ytuber.extensions.TAG
 import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.helpers.BackgroundHelper
 import io.github.theioihub.ytuber.helpers.NavigationHelper
+import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.helpers.ShareHelper
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
 import io.github.theioihub.ytuber.obj.ShareData
@@ -40,12 +44,19 @@ class ChannelOptionsBottomSheet : BaseBottomSheet() {
         setTitle(channelName)
 
         // List that stores the different menu options. In the future could be add more options here.
+        val channelKey = channelId.toID()
+        val isBlocked = channelKey.isNotBlank() &&
+            channelKey in PreferenceHelper.getBlockedChannelKeys()
         val optionsList = mutableListOf(
             ChannelBottomSheetItem.Share,
             ChannelBottomSheetItem.PlayLatestVideos,
             ChannelBottomSheetItem.PlayOnBackground
         )
         if (subscribed) optionsList.add(ChannelBottomSheetItem.AddToGroup)
+        optionsList.add(
+            if (isBlocked) ChannelBottomSheetItem.UnblockChannel
+            else ChannelBottomSheetItem.DontRecommendChannel
+        )
 
         setItems(optionsList) { which ->
             when (optionsList[which]) {
@@ -85,6 +96,35 @@ class ChannelOptionsBottomSheet : BaseBottomSheet() {
                         }
                     } catch (e: Exception) {
                         Log.e(TAG(), e.toString())
+                    }
+                }
+
+                ChannelBottomSheetItem.DontRecommendChannel -> {
+                    if (channelKey.isNotBlank()) {
+                        PreferenceHelper.blockChannel(channelKey, channelName)
+                        activity?.findViewById<View>(android.R.id.content)?.let { anchor ->
+                            showChannelBlockedSnackbar(anchor, channelKey, channelName)
+                        }
+                    }
+                }
+
+                ChannelBottomSheetItem.UnblockChannel -> {
+                    if (channelKey.isNotBlank()) {
+                        PreferenceHelper.unblockChannel(channelKey)
+                        activity?.findViewById<View>(android.R.id.content)?.let { anchor ->
+                            val displayName = channelName?.takeIf { it.isNotBlank() } ?: channelKey
+                            Snackbar
+                                .make(
+                                    anchor,
+                                    getString(R.string.channel_unblocked, displayName),
+                                    Snackbar.LENGTH_LONG
+                                )
+                                .setDuration(10_000)
+                                .setAction(R.string.undo) {
+                                    PreferenceHelper.blockChannel(channelKey, channelName)
+                                }
+                                .show()
+                        }
                     }
                 }
 

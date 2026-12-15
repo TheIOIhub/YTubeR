@@ -322,6 +322,9 @@
     <string name="layout">Layout</string>
     <string name="audio_track">Audio track</string>
     <string name="dont_recommend_channel">Don\'t recommend channel</string>
+    <string name="recommend_channel">Recommend channel</string>
+    <string name="channel_unblocked">%1$s unblocked</string>
+    <string name="more_options">More options</string>
     <string name="live_chat">Live chat</string>
     <string name="live_chat_unavailable">Live chat is not available for this stream</string>
     <string name="blocked_channels">Blocked channels</string>

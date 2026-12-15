@@ -136,6 +136,15 @@
                     android:layout_gravity="center"
                     android:text="@string/subscribe"
                     android:textSize="12sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/player_channel_options"
+                    style="?materialIconButtonOutlinedStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:contentDescription="@string/more_options"
+                    app:icon="@drawable/ic_three_dots" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton

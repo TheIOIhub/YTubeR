@@ -105,6 +105,7 @@ import io.github.theioihub.ytuber.ui.models.ChaptersViewModel
 import io.github.theioihub.ytuber.ui.models.CommentsViewModel
 import io.github.theioihub.ytuber.ui.models.CommonPlayerViewModel
 import io.github.theioihub.ytuber.ui.models.PlayerViewModel
+import io.github.theioihub.ytuber.ui.sheets.ChannelOptionsBottomSheet
 import io.github.theioihub.ytuber.ui.sheets.CommentsSheet
 import io.github.theioihub.ytuber.util.OfflineTimeFrameReceiver
 import io.github.theioihub.ytuber.util.OnlineTimeFrameReceiver
@@ -810,6 +811,19 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             if (!this::streams.isInitialized) return@setOnClickListener
 
             NavigationHelper.navigateChannel(requireContext(), streams.uploaderUrl)
+        }
+
+        binding.playerChannelOptions.setOnClickListener {
+            if (!this::streams.isInitialized) return@setOnClickListener
+
+            ChannelOptionsBottomSheet().apply {
+                arguments = bundleOf(
+                    IntentData.channelId to streams.uploaderUrl.orEmpty().toID(),
+                    IntentData.channelName to streams.uploader,
+                    IntentData.channelAvatar to streams.uploaderAvatar,
+                    IntentData.isSubscribed to false
+                )
+            }.show(childFragmentManager)
         }
 
         binding.descriptionLayout.handleLink = this::handleLink

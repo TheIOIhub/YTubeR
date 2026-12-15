@@ -32,4 +32,14 @@ sealed class ChannelBottomSheetItem(
         titleStringRes = R.string.add_to_group,
         drawableRes = R.drawable.ic_add_to_bookmark,
     )
+
+    data object DontRecommendChannel : ChannelBottomSheetItem(
+        titleStringRes = R.string.dont_recommend_channel,
+        drawableRes = R.drawable.ic_eye_crossed_out,
+    )
+
+    data object UnblockChannel : ChannelBottomSheetItem(
+        titleStringRes = R.string.recommend_channel,
+        drawableRes = R.drawable.ic_eye,
+    )
 }
