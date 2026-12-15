@@ -17,6 +17,7 @@ Screenshots taken on a real device:
   <img src="screenshots/preview.jpg" alt="YTubeR previews: home feed, Shorts player, video player and trending categories" width="900">
 </p>
 
+
 ## Features
 
 Core features:
