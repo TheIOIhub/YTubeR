@@ -49,6 +49,20 @@ Added in YTubeR 0.2.2:
 - Fixed a crash when entering fullscreen or rotating the phone from a video
 - Tapping a short on the home screen now opens it in the fullscreen Shorts tab
 
+Added in YTubeR 0.2.3:
+
+- Shorts discovery redesigned: the Shorts tab now follows the same reel
+  sequence as the official app (Innertube), so channels no longer repeat —
+  with a persistent seen-store, subscription shorts mixed in, the sequence
+  seeded from the last watched short, and the old channel aggregation kept
+  as a fallback
+- Home trending categories: Travel, Mixes, Films, Wildlife, Recent uploads
+  added (search-backed, localized queries)
+- Pull-to-refresh on Home now advances to fresh trending pages instead of
+  reloading the same first page
+- The screen no longer dims while watching Shorts; dislike now means
+  "don't recommend this channel"
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -58,7 +72,9 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
   continues next: volume/brightness gestures with HUD, pinch-to-zoom and
   screen-stretch modes
 - **0.2.1** - home and Shorts modernization
-- **0.2.2** - fullscreen crash fix and home Shorts tap navigation (this release)
+- **0.2.2** - fullscreen crash fix and home Shorts tap navigation
+- **0.2.3** - Shorts reel-discovery redesign; keep-screen-on in Shorts;
+  new trending categories; home refresh pagination (this release)
 - **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)
