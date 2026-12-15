@@ -10,6 +10,7 @@ import io.github.theioihub.ytuber.api.PlaylistsHelper
 import io.github.theioihub.ytuber.api.SubscriptionHelper
 import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.nextTrendingOffset
+import io.github.theioihub.ytuber.api.unseenTrendingItems
 import io.github.theioihub.ytuber.api.obj.Playlists
 import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.constants.PreferenceKeys
@@ -17,6 +18,7 @@ import io.github.theioihub.ytuber.db.DatabaseHelper
 import io.github.theioihub.ytuber.db.obj.PlaylistBookmark
 import io.github.theioihub.ytuber.enums.WatchHistoryStatus
 import io.github.theioihub.ytuber.extensions.runSafely
+import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.extensions.updateIfChanged
 import io.github.theioihub.ytuber.helpers.PlayerHelper
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
@@ -116,11 +118,27 @@ class HomeViewModel : ViewModel() {
                 .getOrNull()
         } ?: return
 
+        // Kiosk charts cannot paginate (extractor returns no continuation),
+        // so freshness on refresh comes from dropping already-shown videos;
+        // when too few unseen remain, wrap around and clear the store.
+        val (streams, wrapped) = unseenTrendingItems(
+            result.streams,
+            PreferenceHelper.getSeenTrendingIds()
+        )
+        if (wrapped) PreferenceHelper.clearSeenTrending()
+
         trending.updateIfChanged(
             Pair(
                 category,
-                TrendsViewModel.TrendingStreams(region, result.streams, result.nextPage)
+                TrendsViewModel.TrendingStreams(region, streams, result.nextPage)
             )
+        )
+    }
+
+    /** Records trending videos the home list actually displayed (seen-store). */
+    fun recordShownTrending(items: List<StreamItem>) {
+        PreferenceHelper.recordSeenTrending(
+            items.map { it.url.orEmpty().toID() }
         )
     }
 

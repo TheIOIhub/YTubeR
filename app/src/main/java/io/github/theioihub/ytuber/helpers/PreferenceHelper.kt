@@ -373,6 +373,28 @@ object PreferenceHelper {
         putString(PreferenceKeys.SHORTS_SEEN_IDS, formatSeenEntries(entries))
     }
 
+    /** Ids of home trending videos already shown (seen-store for refresh freshness). */
+    fun getSeenTrendingIds(): Set<String> =
+        pruneSeenEntries(
+            parseSeenEntries(getString(PreferenceKeys.HOME_SEEN_IDS, "")),
+            System.currentTimeMillis()
+        ).keys
+
+    fun recordSeenTrending(videoIds: Collection<String>) {
+        if (videoIds.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val entries = pruneSeenEntries(
+            parseSeenEntries(getString(PreferenceKeys.HOME_SEEN_IDS, "")) +
+                videoIds.filter { it.isNotBlank() }.associateWith { now },
+            now
+        )
+        putString(PreferenceKeys.HOME_SEEN_IDS, formatSeenEntries(entries))
+    }
+
+    fun clearSeenTrending() {
+        putString(PreferenceKeys.HOME_SEEN_IDS, "")
+    }
+
     /** Last short played in the Shorts tab, used to seed the next reel sequence. */
     fun getShortsSeedId(): String? =
         getString(PreferenceKeys.SHORTS_LAST_SEED_ID, "").takeIf { it.isNotBlank() }

@@ -7,6 +7,7 @@ import io.github.theioihub.ytuber.api.TrendingCategory
 import io.github.theioihub.ytuber.api.isSearchBacked
 import io.github.theioihub.ytuber.api.nextTrendingOffset
 import io.github.theioihub.ytuber.api.trendingSearchQuery
+import io.github.theioihub.ytuber.api.unseenTrendingItems
 import io.github.theioihub.ytuber.api.decodeAllTrendingToken
 import io.github.theioihub.ytuber.api.advanceAllTrendingRotation
 import io.github.theioihub.ytuber.api.encodeAllTrendingToken
@@ -181,6 +182,39 @@ class ShortsFetcherTest {
         assertEquals("latest videos", trendingSearchQuery(TrendingCategory.RECENT, "US"))
         assertEquals("movies", trendingSearchQuery(TrendingCategory.FILMS, "US"))
         assertEquals("mix", trendingSearchQuery(TrendingCategory.MIXES, "US"))
+    }
+
+    @Test
+    fun `unseenTrendingItems filters seen ids preserving order`() {
+        val items = (1..30).map { item("v$it") }
+        val seen = (1..10).map { "v$it" }.toSet()
+
+        val (filtered, wrapped) = unseenTrendingItems(items, seen)
+
+        assertEquals(false, wrapped)
+        assertEquals((11..30).map { "v$it" }, idsOf(filtered))
+    }
+
+    @Test
+    fun `unseenTrendingItems wraps to the full list when too few unseen remain`() {
+        val items = (1..25).map { item("v$it") }
+        val seen = (1..10).map { "v$it" }.toSet()
+
+        val (filtered, wrapped) = unseenTrendingItems(items, seen)
+
+        assertEquals(true, wrapped)
+        assertEquals(items, filtered)
+    }
+
+    @Test
+    fun `unseenTrendingItems keeps filtered list at exactly the minimum unseen`() {
+        val items = (1..30).map { item("v$it") }
+        val seen = (1..10).map { "v$it" }.toSet()
+
+        val (filtered, wrapped) = unseenTrendingItems(items, seen, minUnseen = 20)
+
+        assertEquals(false, wrapped)
+        assertEquals(20, filtered.size)
     }
 
     @Test

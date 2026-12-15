@@ -310,6 +310,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             allTrendingItems,
             PreferenceHelper.getBlockedChannelKeys()
         )
+        // Remember exactly what is being displayed, so the next refresh can
+        // surface videos that have not been shown yet (charts do not paginate).
+        homeViewModel.recordShownTrending(visibleItems.take(trendingShownCount))
         trendingAdapter.submitList(
             buildHomeTrendingItems(
                 visibleItems,

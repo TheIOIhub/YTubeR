@@ -280,7 +280,13 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
         else -> walkKioskPages(region, category, pageOffset)
     }
 
-    /** First kiosk page walked [pageOffset] continuations forward (refresh offset). */
+    /**
+     * First kiosk page walked [pageOffset] continuations forward (refresh
+     * offset). Note: the extractor's charts kiosks return no continuation
+     * ("There is no continuation in charts"), so for them this always yields
+     * page 1 — home refresh freshness there comes from the seen-store in
+     * `HomeViewModel` instead. Search-backed categories do paginate here.
+     */
     private fun walkKioskPages(
         region: String,
         category: TrendingCategory,

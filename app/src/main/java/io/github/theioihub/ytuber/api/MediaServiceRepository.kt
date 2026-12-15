@@ -108,6 +108,26 @@ fun trendingSearchQuery(category: TrendingCategory, region: String): String {
 const val MAX_TRENDING_PAGE_OFFSET = 3
 
 /**
+ * Kiosk (charts) categories cannot paginate freshness away: the extractor's
+ * charts extractors always return `nextPage = null` ("There is no
+ * continuation in charts"), so a forced refresh re-fetching page 1 would
+ * show the identical list. Freshness for those comes from the seen-store:
+ * drop already-shown ids, and when fewer than [minUnseen] unseen items
+ * remain, wrap around to the full list (second = caller clears the store).
+ * Search-backed categories paginate for real and pass through the same
+ * filter harmlessly (their pages are mostly disjoint already).
+ */
+fun unseenTrendingItems(
+    items: List<io.github.theioihub.ytuber.api.obj.StreamItem>,
+    seenIds: Set<String>,
+    minUnseen: Int = 20
+): Pair<List<io.github.theioihub.ytuber.api.obj.StreamItem>, Boolean> {
+    if (seenIds.isEmpty()) return items to false
+    val filtered = items.filter { it.url.orEmpty().toID() !in seenIds }
+    return if (filtered.size >= minUnseen) filtered to false else items to true
+}
+
+/**
  * Next home-trending page offset: advances by one (cycling) only on a forced
  * refresh with unchanged category/region; a category/region change resets to 0.
  */

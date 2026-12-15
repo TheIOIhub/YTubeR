@@ -61,6 +61,7 @@ object PreferenceKeys {
     const val SHORTS_AUDIO_LANGUAGE = "shorts_audio_language"
     const val SHORTS_AUDIO_ROLE_FLAGS = "shorts_audio_role_flags"
     const val SHORTS_SEEN_IDS = "shorts_seen_ids"
+    const val HOME_SEEN_IDS = "home_seen_ids"
     const val SHORTS_LAST_SEED_ID = "shorts_last_seed_id"
     const val DEFAULT_SUBTITLE = "default_subtitle"
     const val PLAYER_RESIZE_MODE = "current_player_resize_mode"
