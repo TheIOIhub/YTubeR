@@ -71,6 +71,15 @@ Added in YTubeR 0.2.3:
 - The screen no longer dims while watching Shorts; dislike now means
   "don't recommend this channel"
 
+Added in YTubeR 0.2.4:
+
+- Fixed Home pull-to-refresh showing the same videos: trending charts have
+  no pagination in the extractor, so refresh now filters out already-shown
+  videos (seen-store) and surfaces unseen ones instead of reloading page 1
+- "Don't recommend channel" is now also available on the watch page (⋮ next
+  to Subscribe) and on channel pages, with undo — long-press on home and
+  search cards already had it
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -82,7 +91,9 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.2.1** - home and Shorts modernization
 - **0.2.2** - fullscreen crash fix and home Shorts tap navigation
 - **0.2.3** - Shorts reel-discovery redesign; keep-screen-on in Shorts;
-  new trending categories; home refresh pagination (this release)
+  new trending categories; home refresh pagination
+- **0.2.4** - home refresh seen-store fix; don't-recommend-channel on watch
+  and channel pages (this release)
 - **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)
