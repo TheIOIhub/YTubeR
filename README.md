@@ -9,6 +9,23 @@ Built on open-source components (see Credits below) under the GPL-3.0 license.
 > public [Piped](https://github.com/TeamPiped/Piped) instances (selectable in
 > settings), so availability depends on the instance you pick.
 
+## Preview
+
+Screenshots taken on a real device:
+
+<p align="center">
+  <img src="screenshots/preview.jpg" alt="YTubeR previews: home feed, Shorts player, video player and trending categories" width="900">
+</p>
+
+<table align="center">
+<tr>
+<td align="center"><a href="screenshots/home.jpg"><img src="screenshots/home.jpg" alt="YTubeR home feed" width="190"></a></td>
+<td align="center"><a href="screenshots/shorts.jpg"><img src="screenshots/shorts.jpg" alt="YTubeR Shorts player" width="190"></a></td>
+<td align="center"><a href="screenshots/player.jpg"><img src="screenshots/player.jpg" alt="YTubeR video player" width="190"></a></td>
+<td align="center"><a href="screenshots/trends.jpg"><img src="screenshots/trends.jpg" alt="YTubeR trending categories" width="190"></a></td>
+</tr>
+</table>
+
 ## Features
 
 Core features:
