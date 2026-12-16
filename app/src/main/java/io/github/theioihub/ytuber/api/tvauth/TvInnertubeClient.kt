@@ -56,7 +56,7 @@ private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.contentOrNul
 private fun JsonElement?.textContent(): String? {
     val obj = this?.obj() ?: return this?.str()
     obj["simpleText"]?.str()?.let { return it }
-    val runs = obj["runs"]?.jsonArray ?: return null
+    val runs = obj["runs"] as? kotlinx.serialization.json.JsonArray ?: return null
     return runs.mapNotNull { it.obj()?.get("text")?.str() }.joinToString("").ifBlank { null }
 }
 
@@ -214,12 +214,69 @@ fun parseTvPlaylistsPage(json: String): TvBrowsePage<TvPlaylistSummary> {
     return TvBrowsePage(playlists, findContinuationToken(root))
 }
 
+// ---------- write response parsers (comment posting) ----------
+
+// Live-chat sending is intentionally absent: the 0.3.1 spike proved the TV
+// token cannot send chat messages (FAILED_PRECONDITION on every body
+// variant). The live-message param
+// encoders in TvWriteParams.kt remain for a future cookie-auth attempt.
+
+/** First `commentRenderer.commentId` found anywhere in the tree, or null. */
+private fun findCreatedCommentId(node: JsonElement): String? {
+    when (node) {
+        is JsonObject -> {
+            node["commentRenderer"]?.obj()?.get("commentId")?.str()?.let { return it }
+            for (value in node.values) findCreatedCommentId(value)?.let { return it }
+        }
+        is kotlinx.serialization.json.JsonArray -> {
+            for (item in node) findCreatedCommentId(item)?.let { return it }
+        }
+        else -> Unit
+    }
+    return null
+}
+
+/**
+ * Parses a `comment/create_comment` response: the created comment's id on
+ * `STATUS_SUCCEEDED`, null otherwise (see [parseCommentFeedbackText]).
+ * A succeeded response without an echoable renderer yields null here but
+ * still counts as success via [parseCommentPostSucceeded].
+ */
+fun parseCreateCommentResult(json: String): String? {
+    if (!parseCommentPostSucceeded(json)) return null
+    val root = runCatching { Json.parseToJsonElement(json) }.getOrNull() ?: return null
+    return findCreatedCommentId(root)
+}
+
+/** True when the server confirmed the comment post, regardless of id echo. */
+fun parseCommentPostSucceeded(json: String): Boolean {
+    val root = runCatching { Json.parseToJsonElement(json) }.getOrNull() ?: return false
+    return (root as? JsonObject)?.get("actionResult")?.obj()?.get("status")?.str() ==
+        "STATUS_SUCCEEDED"
+}
+
+/**
+ * Server feedback text of a failed comment post, if present: the
+ * `actionResult.feedbackText` shape (HTTP 200 failures) or the top-level
+ * `error.message` shape (HTTP-level errors).
+ */
+fun parseCommentFeedbackText(json: String): String? {
+    val root = runCatching { Json.parseToJsonElement(json) }.getOrNull() ?: return null
+    val obj = root as? JsonObject ?: return null
+    obj["actionResult"]?.obj()?.get("feedbackText").textContent()?.let { return it }
+    return obj["error"]?.obj()?.get("message").textContent()
+}
+
 // ---------- authenticated TV browse client ----------
 
 /**
- * Read-only Innertube client for the TVHTML5 client with the OAuth Bearer
- * token. The token is allowlisted to `browse` and `account/accounts_list`
- * POSTs only; this client never calls player/reel/write endpoints.
+ * Innertube client for the TVHTML5 client with the OAuth Bearer token.
+ * Reads use `browse`/`account/accounts_list`; the token allowlist was
+ * deliberately widened to the comment write endpoints
+ * (`comment/create_comment`, `comment/create_comment_reply`) so a connected
+ * account can post comments and replies from the app. Live-chat sending is
+ * not here: the 0.3.1 spike proved the TV token fails its precondition.
+ * This client never calls player/reel endpoints.
  */
 object TvInnertubeClient {
     private const val YT_BASE = "https://www.youtube.com"
@@ -368,22 +425,29 @@ object TvInnertubeClient {
         continuation: String?,
         token: String
     ): Pair<Int, String> = withContext(Dispatchers.IO) {
-        val locale = java.util.Locale.getDefault()
-        val hl = locale.language.takeIf { it.isNotBlank() } ?: "en"
-        val gl = locale.country.takeIf { it.isNotBlank() } ?: "US"
         val body = buildJsonObject {
-            put("context", buildJsonObject {
-                put("client", buildJsonObject {
-                    put("clientName", "TVHTML5")
-                    put("clientVersion", CLIENT_VERSION)
-                    put("hl", hl)
-                    put("gl", gl)
-                    put("userAgent", COBALT_UA)
-                })
-            })
+            put("context", tvContext())
             if (browseId != null) put("browseId", browseId)
             if (continuation != null) put("continuation", continuation)
         }.toString()
+        executePost(path, body, token)
+    }
+
+    /** Shared TVHTML5 context object for every authenticated POST. */
+    private fun tvContext() = buildJsonObject {
+        val locale = java.util.Locale.getDefault()
+        val hl = locale.language.takeIf { it.isNotBlank() } ?: "en"
+        val gl = locale.country.takeIf { it.isNotBlank() } ?: "US"
+        put("client", buildJsonObject {
+            put("clientName", "TVHTML5")
+            put("clientVersion", CLIENT_VERSION)
+            put("hl", hl)
+            put("gl", gl)
+            put("userAgent", COBALT_UA)
+        })
+    }
+
+    private fun executePost(path: String, body: String, token: String): Pair<Int, String> {
         val request = Request.Builder()
             .url("$YT_BASE/youtubei/v1/$path?key=$API_KEY&prettyPrint=false")
             .addHeader("Content-Type", "application/json")
@@ -393,8 +457,62 @@ object TvInnertubeClient {
             .addHeader("User-Agent", COBALT_UA)
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
-        http.newCall(request).execute().use { resp ->
+        return http.newCall(request).execute().use { resp ->
             resp.code to (resp.body?.string().orEmpty())
         }
+    }
+
+    /** One write POST; on HTTP 401 refreshes the access token once and retries. */
+    private suspend fun postRaw(path: String, body: JsonObject): Pair<Int, String> {
+        val (status, text) = withContext(Dispatchers.IO) {
+            executePost(path, body.toString(), accessToken())
+        }
+        if (status == 401) {
+            return withContext(Dispatchers.IO) {
+                executePost(path, body.toString(), accessToken(forceRefresh = true))
+            }
+        }
+        return status to text
+    }
+
+    /**
+     * Posts a top-level comment as the connected account.
+     * @return the created comment's id, or empty if the server confirmed
+     * success without echoing the comment (callers must not treat empty as failure)
+     * @throws TvAuthException with the server feedback text on failure
+     */
+    suspend fun createComment(videoId: String, text: String): String =
+        postComment("comment/create_comment", "createCommentParams", createCommentParams(videoId), text)
+
+    /**
+     * Posts a reply to a top-level comment as the connected account.
+     * @return the created reply's id, or empty if the server confirmed
+     * success without echoing the comment (callers must not treat empty as failure)
+     * @throws TvAuthException with the server feedback text on failure
+     */
+    suspend fun createReply(videoId: String, parentCommentId: String, text: String): String =
+        postComment(
+            "comment/create_comment_reply", "createReplyParams",
+            createReplyParams(videoId, parentCommentId), text
+        )
+
+    private suspend fun postComment(
+        path: String,
+        paramsField: String,
+        params: String,
+        text: String
+    ): String {
+        val body = buildJsonObject {
+            put("context", tvContext())
+            put(paramsField, params)
+            put("commentText", text)
+        }
+        val (status, response) = postRaw(path, body)
+        // STATUS_SUCCEEDED is success even if no comment renderer is echoed
+        // back; reporting it as failure would invite a duplicate post on retry.
+        if (parseCommentPostSucceeded(response)) {
+            return parseCreateCommentResult(response).orEmpty()
+        }
+        throw TvAuthException(parseCommentFeedbackText(response) ?: "comment_http_$status")
     }
 }
