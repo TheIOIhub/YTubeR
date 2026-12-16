@@ -54,8 +54,10 @@ import androidx.media3.session.SessionResult
 import androidx.recyclerview.widget.LinearLayoutManager
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.JsonHelper
+import io.github.theioihub.ytuber.api.RelatedNextClient
 import io.github.theioihub.ytuber.api.obj.ChapterSegment
 import io.github.theioihub.ytuber.api.obj.Segment
+import io.github.theioihub.ytuber.api.obj.StreamItem
 import io.github.theioihub.ytuber.api.obj.Streams
 import io.github.theioihub.ytuber.compat.PictureInPictureCompat
 import io.github.theioihub.ytuber.compat.PictureInPictureParamsCompat
@@ -125,6 +127,15 @@ import kotlin.math.absoluteValue
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback {
+
+    private companion object {
+        /** Hard cap for paginated recommendations on the watch page. */
+        const val MAX_RELATED_ITEMS = 120
+
+        /** Fetch the next recommendations page this many px before the list end. */
+        const val RELATED_PREFETCH_DISTANCE_PX = 1200
+    }
+
     private var _binding: FragmentPlayerBinding? = null
     val binding get() = _binding!!
 
@@ -756,15 +767,21 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             isEnteringPiPMode = true
         }
 
+        // Recommendations are a vertical list that scrolls with the page;
+        // more pages are fetched on scroll (see fetchMoreRelated).
         binding.relatedRecView.layoutManager = LinearLayoutManager(
             context,
-            if (resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT) {
-                LinearLayoutManager.HORIZONTAL
-            } else {
-                LinearLayoutManager.VERTICAL
-            },
+            LinearLayoutManager.VERTICAL,
             false
         )
+
+        binding.playerScrollView.setOnScrollChangeListener { scrollView, _, scrollY, _, _ ->
+            val childHeight = binding.playerScrollView.getChildAt(0)?.height ?: 0
+            val distanceToBottom = childHeight - (scrollY + scrollView.height)
+            if (distanceToBottom <= RELATED_PREFETCH_DISTANCE_PX) {
+                fetchMoreRelated()
+            }
+        }
 
         binding.relPlayerSave.setOnClickListener {
             if (!::streams.isInitialized) return@setOnClickListener
@@ -1265,8 +1282,19 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         }
     }
 
+    // Paginated recommendations state (reset for every video in showRelatedStreams)
+    private var relatedAdapter: VideoCardsAdapter? = null
+    private val relatedItems = mutableListOf<StreamItem>()
+    private var relatedContinuation: String? = null
+    private var relatedFetchInFlight = false
+    private var relatedExhausted = false
+
     private suspend fun showRelatedStreams() {
         if (!PlayerHelper.relatedStreamsEnabled) return
+
+        relatedContinuation = null
+        relatedFetchInFlight = false
+        relatedExhausted = isOffline
 
         val relatedStreams = if (isOffline) {
             withContext(Dispatchers.IO) {
@@ -1278,11 +1306,50 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             streams.relatedStreams.filter { !it.title.isNullOrBlank() }
         }
 
-        val relatedLayoutManager = binding.relatedRecView.layoutManager as LinearLayoutManager
-        binding.relatedRecView.adapter = VideoCardsAdapter(
-            columnWidthDp = if (relatedLayoutManager.orientation == LinearLayoutManager.HORIZONTAL) 250f else null
-        ).also { adapter ->
-            adapter.submitList(relatedStreams)
+        relatedItems.clear()
+        relatedItems += relatedStreams
+        val adapter = VideoCardsAdapter(columnWidthDp = null)
+        relatedAdapter = adapter
+        binding.relatedRecView.adapter = adapter
+        adapter.submitList(relatedStreams)
+    }
+
+    /** Fetches the next recommendations page when the user nears the list end. */
+    private fun fetchMoreRelated() {
+        if (relatedFetchInFlight || relatedExhausted || isOffline ||
+            !PlayerHelper.relatedStreamsEnabled || relatedAdapter == null
+        ) {
+            return
+        }
+        if (relatedItems.size >= MAX_RELATED_ITEMS) {
+            relatedExhausted = true
+            return
+        }
+        relatedFetchInFlight = true
+        val requestedVideoId = videoId
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val (items, nextContinuation) =
+                    RelatedNextClient.fetchNext(requestedVideoId, relatedContinuation)
+                // a different video started playing meanwhile: drop this page
+                if (videoId != requestedVideoId) return@launch
+                relatedContinuation = nextContinuation
+                val merged = RelatedNextClient
+                    .mergeRelated(relatedItems, items, requestedVideoId)
+                    .take(MAX_RELATED_ITEMS)
+                if (merged.size == relatedItems.size || nextContinuation == null) {
+                    relatedExhausted = true
+                }
+                withContext(Dispatchers.Main) {
+                    relatedItems.clear()
+                    relatedItems += merged
+                    relatedAdapter?.submitList(merged)
+                }
+            } catch (_: Exception) {
+                relatedExhausted = true
+            } finally {
+                relatedFetchInFlight = false
+            }
         }
     }
 
