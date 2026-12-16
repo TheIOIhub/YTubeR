@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.PlaylistsHelper
@@ -22,6 +23,7 @@ import io.github.theioihub.ytuber.constants.IntentData
 import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.databinding.FragmentLibraryBinding
 import io.github.theioihub.ytuber.enums.PlaylistType
+import io.github.theioihub.ytuber.enums.WatchHistoryStatus
 import io.github.theioihub.ytuber.enums.menuoption.PlayListSortModeBottomSheetItem
 import io.github.theioihub.ytuber.extensions.TAG
 import io.github.theioihub.ytuber.extensions.ceilHalf
@@ -32,6 +34,7 @@ import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.repo.UserDataRepositoryHelper
 import io.github.theioihub.ytuber.ui.adapters.PlaylistBookmarkAdapter
 import io.github.theioihub.ytuber.ui.adapters.PlaylistsAdapter
+import io.github.theioihub.ytuber.ui.adapters.WatchHistoryAdapter
 import io.github.theioihub.ytuber.ui.base.DynamicLayoutManagerFragment
 import io.github.theioihub.ytuber.ui.dialogs.CreatePlaylistDialog
 import io.github.theioihub.ytuber.ui.dialogs.CreatePlaylistDialog.Companion.CREATE_PLAYLIST_DIALOG_REQUEST_KEY
@@ -49,6 +52,14 @@ class LibraryFragment : DynamicLayoutManagerFragment(R.layout.fragment_library) 
 
     private val playlistsAdapter = PlaylistsAdapter(PlaylistType.PRIVATE)
     private val playlistBookmarkAdapter = PlaylistBookmarkAdapter()
+
+    // Recent-history preview under the Playlists section; tap opens the video,
+    // the section title opens the full history screen.
+    private val historyAdapter = WatchHistoryAdapter(
+        isVideoDownloaded = { false },
+        getWatchPosition = { null },
+        onWatchStatusChanged = { _, _ -> }
+    )
 
     override fun setLayoutManagers(gridItems: Int) {
         _binding?.bookmarksRecView?.layoutManager = GridLayoutManager(context, gridItems.ceilHalf())
@@ -76,13 +87,20 @@ class LibraryFragment : DynamicLayoutManagerFragment(R.layout.fragment_library) 
             updateFABMargin(it)
         }
 
+        binding.historyRecView.adapter = historyAdapter
+        binding.historyRecView.layoutManager = LinearLayoutManager(context)
+
         // hide watch history button of history disabled
         val watchHistoryEnabled =
             PreferenceHelper.getBoolean(PreferenceKeys.WATCH_HISTORY_TOGGLE, true)
         if (!watchHistoryEnabled) {
             binding.watchHistory.isGone = true
+            binding.historyContainer.isGone = true
         } else {
             binding.watchHistory.setOnClickListener {
+                findNavController().navigate(R.id.action_libraryFragment_to_watchHistoryFragment)
+            }
+            binding.historyTitle.setOnClickListener {
                 findNavController().navigate(R.id.action_libraryFragment_to_watchHistoryFragment)
             }
         }
@@ -98,11 +116,13 @@ class LibraryFragment : DynamicLayoutManagerFragment(R.layout.fragment_library) 
 
         fetchPlaylists()
         initBookmarks()
+        fetchHistoryPreview()
 
         binding.playlistRefresh.isEnabled = true
         binding.playlistRefresh.setOnRefreshListener {
             fetchPlaylists()
             initBookmarks()
+            fetchHistoryPreview()
         }
 
         childFragmentManager.setFragmentResultListener(
@@ -149,6 +169,36 @@ class LibraryFragment : DynamicLayoutManagerFragment(R.layout.fragment_library) 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // refresh the preview when returning from playback/history screens
+        if (_binding != null) fetchHistoryPreview()
+    }
+
+    /** Loads the most recent watch-history entries into the Library preview block. */
+    private fun fetchHistoryPreview() {
+        lifecycleScope.launch {
+            val entries = try {
+                withContext(Dispatchers.IO) {
+                    UserDataRepositoryHelper.userDataRepository.getWatchHistory(
+                        pageSize = HISTORY_PREVIEW_SIZE,
+                        cursor = null,
+                        watchedState = WatchHistoryStatus.ALL
+                    ).first
+                }
+            } catch (e: Exception) {
+                Log.e(TAG(), e.toString())
+                emptyList()
+            }
+
+            val binding = _binding ?: return@launch
+            binding.historyContainer.isVisible = entries.isNotEmpty()
+            if (entries.isNotEmpty()) {
+                historyAdapter.submitList(entries)
+            }
+        }
     }
 
     private fun initBookmarks() {
@@ -204,6 +254,10 @@ class LibraryFragment : DynamicLayoutManagerFragment(R.layout.fragment_library) 
                 }
             }
         }
+    }
+
+    private companion object {
+        const val HISTORY_PREVIEW_SIZE = 5
     }
 
     private fun showPlaylists(playlists: List<Playlists>) {
