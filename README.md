@@ -81,6 +81,14 @@ Added in YTubeR 0.2.4:
   to Subscribe) and on channel pages, with undo — long-press on home and
   search cards already had it
 
+Added in YTubeR 0.2.5:
+
+- Fixed the "Add to playlist" dialog overflowing in portrait: the Create
+  playlist and Add to playlist buttons are now stacked vertically instead
+  of side by side, so both stay visible
+- The "Donate" menu item and the About screen card now point to this
+  repository instead of LibreTube's GitHub
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -94,7 +102,9 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.2.3** - Shorts reel-discovery redesign; keep-screen-on in Shorts;
   new trending categories; home refresh pagination
 - **0.2.4** - home refresh seen-store fix; don't-recommend-channel on watch
-  and channel pages (this release)
+  and channel pages
+- **0.2.5** - playlist dialog button overflow fix; own donate link
+  (this release)
 - **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)
