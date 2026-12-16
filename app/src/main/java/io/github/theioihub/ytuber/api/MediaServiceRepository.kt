@@ -33,6 +33,13 @@ interface MediaServiceRepository {
         nextPage: String
     ): TrendingResult
     suspend fun getStreams(videoId: String): Streams
+
+    /**
+     * Personalized home feed for the connected YouTube account (TV auth).
+     * [nextPage] is an opaque continuation token from a previous call
+     * (prefixed `tvhome:`), or null for the first page.
+     */
+    suspend fun getPersonalizedHomePage(nextPage: String?): TrendingResult
     suspend fun getComments(videoId: String): CommentsPage
     suspend fun getSegments(
         videoId: String,
@@ -86,7 +93,9 @@ val SEARCH_TRENDING_CATEGORIES: Set<TrendingCategory> = setOf(
     TrendingCategory.MIXES,
     TrendingCategory.FILMS,
     TrendingCategory.WILDLIFE,
-    TrendingCategory.RECENT
+    TrendingCategory.RECENT,
+    // The trending_music kiosk intermittently returns nothing; search is reliable.
+    TrendingCategory.MUSIC
 )
 
 val TrendingCategory.isSearchBacked: Boolean get() = this in SEARCH_TRENDING_CATEGORIES
@@ -95,6 +104,7 @@ val TrendingCategory.isSearchBacked: Boolean get() = this in SEARCH_TRENDING_CAT
 fun trendingSearchQuery(category: TrendingCategory, region: String): String {
     val ukrainian = region.equals("UA", ignoreCase = true)
     return when (category) {
+        TrendingCategory.MUSIC -> if (ukrainian) "музика" else "music"
         TrendingCategory.TRAVEL -> if (ukrainian) "подорожі" else "travel"
         TrendingCategory.MIXES -> if (ukrainian) "мікс" else "mix"
         TrendingCategory.FILMS -> if (ukrainian) "фільми" else "movies"

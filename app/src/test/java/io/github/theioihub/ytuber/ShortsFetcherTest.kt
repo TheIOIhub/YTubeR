@@ -166,7 +166,8 @@ class ShortsFetcherTest {
             assertEquals("$category must be search-backed", true, category.isSearchBacked)
             assertEquals("", category.kioskId())
         }
-        assertEquals(newCategories.toSet(), SEARCH_TRENDING_CATEGORIES)
+        // MUSIC joined the search-backed set (trending_music kiosk was unreliable)
+        assertEquals(newCategories.toSet() + TrendingCategory.MUSIC, SEARCH_TRENDING_CATEGORIES)
         assertEquals(TrendingCategory.ALL, TrendingCategory.entries.first())
         assertEquals(false, TrendingCategory.GAMING.isSearchBacked)
         assertEquals(false, TrendingCategory.ALL.isSearchBacked)

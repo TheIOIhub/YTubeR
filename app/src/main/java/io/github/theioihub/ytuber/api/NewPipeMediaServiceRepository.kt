@@ -367,11 +367,35 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
         )
     }
 
+    override suspend fun getPersonalizedHomePage(
+        nextPage: String?
+    ): io.github.theioihub.ytuber.api.obj.TrendingResult {
+        val continuation = nextPage?.removePrefix(PERSONALIZED_HOME_TOKEN_PREFIX)
+        val page = io.github.theioihub.ytuber.api.tvauth.TvInnertubeClient
+            .fetchPersonalizedHome(continuation)
+        return io.github.theioihub.ytuber.api.obj.TrendingResult(
+            streams = page.items.map { entry ->
+                StreamItem(
+                    url = "/watch?v=${entry.videoId}",
+                    type = StreamItem.TYPE_STREAM,
+                    title = entry.title,
+                    thumbnail = entry.thumbnailUrl,
+                    uploaderName = entry.uploaderName,
+                    duration = entry.durationSec,
+                    isShort = entry.isShort
+                )
+            },
+            nextPage = page.continuation?.let { PERSONALIZED_HOME_TOKEN_PREFIX + it }
+        )
+    }
+
     override suspend fun getTrendingNextPage(
         region: String,
         category: TrendingCategory,
         nextPage: String
     ): io.github.theioihub.ytuber.api.obj.TrendingResult = when {
+        nextPage.startsWith(PERSONALIZED_HOME_TOKEN_PREFIX) ->
+            getPersonalizedHomePage(nextPage)
         category == TrendingCategory.ALL -> getAllTrendingNextPage(region, nextPage)
         category.isSearchBacked -> fetchSearchTrendingNextPage(region, category, nextPage)
         else -> fetchSingleTrendingNextPage(region, category, nextPage)
@@ -642,6 +666,7 @@ class NewPipeMediaServiceRepository : MediaServiceRepository {
     }
 
     companion object {
+        const val PERSONALIZED_HOME_TOKEN_PREFIX = "tvhome:"
         private const val DEARROW_THUMBNAIL_URL =
             "https://dearrow-thumb.ajay.app/api/v1/getThumbnail"
     }

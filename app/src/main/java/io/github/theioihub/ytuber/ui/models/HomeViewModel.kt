@@ -13,6 +13,8 @@ import io.github.theioihub.ytuber.api.nextTrendingOffset
 import io.github.theioihub.ytuber.api.unseenTrendingItems
 import io.github.theioihub.ytuber.api.obj.Playlists
 import io.github.theioihub.ytuber.api.obj.StreamItem
+import io.github.theioihub.ytuber.api.obj.TrendingResult
+import io.github.theioihub.ytuber.api.tvauth.TvAuthStore
 import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.db.DatabaseHelper
 import io.github.theioihub.ytuber.db.obj.PlaylistBookmark
@@ -77,7 +79,7 @@ class HomeViewModel : ViewModel() {
             val result = async {
                 awaitAll(
                     async { if (visibleItems.contains(TRENDING)) loadTrending(context, forceRefresh) },
-                    async { if (visibleItems.contains(FEATURED)) loadFeed(subscriptionsViewModel) },
+                    async { if (visibleItems.contains(FEATURED)) loadFeed(subscriptionsViewModel, forceRefresh) },
                     async { if (visibleItems.contains(BOOKMARKS)) loadBookmarks() },
                     async { if (visibleItems.contains(PLAYLISTS)) loadPlaylists() },
                     async { if (visibleItems.contains(WATCHING)) loadVideosToContinueWatching() }
@@ -112,6 +114,22 @@ class HomeViewModel : ViewModel() {
         lastTrendingCategory = category
         lastTrendingRegion = region
 
+        // With a connected YouTube account, the ALL feed is the account's
+        // personalized recommendations (like youtube.com home), paginating
+        // for real; pull-to-refresh advances to the next page.
+        if (category == TrendingCategory.ALL && TvAuthStore.isConnected()) {
+            loadPersonalizedTrending(forceRefresh)?.let { personalized ->
+                trending.updateIfChanged(
+                    Pair(
+                        category,
+                        TrendsViewModel.TrendingStreams(region, personalized.streams, personalized.nextPage)
+                    )
+                )
+                return
+            }
+            // fall through to the trending charts on failure
+        }
+
         val result = withContext(Dispatchers.IO) {
             runCatching { MediaServiceRepository.instance.getTrending(region, category, offset) }
                 .onFailure { android.util.Log.e("HomeViewModel", "Failed to load trending ($category)", it) }
@@ -135,6 +153,32 @@ class HomeViewModel : ViewModel() {
         )
     }
 
+    // Continuation state for the personalized ALL feed (prefixed token).
+    private var personalizedNextPage: String? = null
+    private var personalizedStarted = false
+
+    private suspend fun loadPersonalizedTrending(forceRefresh: Boolean): TrendingResult? =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val continuation = if (forceRefresh && personalizedStarted) {
+                    personalizedNextPage
+                } else {
+                    null
+                }
+                var result = MediaServiceRepository.instance.getPersonalizedHomePage(continuation)
+                if (result.streams.isEmpty() && continuation != null) {
+                    // continuation exhausted: wrap around to the first page
+                    result = MediaServiceRepository.instance.getPersonalizedHomePage(null)
+                }
+                result
+            }.onFailure {
+                android.util.Log.e("HomeViewModel", "Failed to load personalized home", it)
+            }.getOrNull()?.also { result ->
+                personalizedStarted = true
+                personalizedNextPage = result.nextPage
+            }
+        }
+
     /** Records trending videos the home list actually displayed (seen-store). */
     fun recordShownTrending(items: List<StreamItem>) {
         PreferenceHelper.recordSeenTrending(
@@ -142,10 +186,13 @@ class HomeViewModel : ViewModel() {
         )
     }
 
-    private suspend fun loadFeed(subscriptionsViewModel: SubscriptionsViewModel) {
+    private suspend fun loadFeed(
+        subscriptionsViewModel: SubscriptionsViewModel,
+        forceRefresh: Boolean = false
+    ) {
         runSafely(
             onSuccess = { videos -> feed.updateIfChanged(videos) },
-            ioBlock = { tryLoadFeed(subscriptionsViewModel) }
+            ioBlock = { tryLoadFeed(subscriptionsViewModel, forceRefresh) }
         )
     }
 
@@ -183,11 +230,21 @@ class HomeViewModel : ViewModel() {
             .filterUnwatched(videos.map { it.video })
     }
 
-    private suspend fun tryLoadFeed(subscriptionsViewModel: SubscriptionsViewModel): List<StreamItem> {
-        // use cached feed if available, otherwise load feed from API/database
-        val feed = subscriptionsViewModel.videoFeed.value ?: run {
-            SubscriptionHelper.getFeed(FeedRefresh.Automatically).also {
+    private suspend fun tryLoadFeed(
+        subscriptionsViewModel: SubscriptionsViewModel,
+        forceRefresh: Boolean = false
+    ): List<StreamItem> {
+        // Pull-to-refresh must actually refetch (FeedRefresh.All), not replay
+        // the cached feed; otherwise the featured shelf never changes.
+        val feed = if (forceRefresh) {
+            SubscriptionHelper.getFeed(FeedRefresh.All).also {
                 subscriptionsViewModel.videoFeed.postValue(it)
+            }
+        } else {
+            subscriptionsViewModel.videoFeed.value ?: run {
+                SubscriptionHelper.getFeed(FeedRefresh.Automatically).also {
+                    subscriptionsViewModel.videoFeed.postValue(it)
+                }
             }
         }
 
