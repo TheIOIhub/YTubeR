@@ -105,7 +105,6 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
   and channel pages
 - **0.2.5** - playlist dialog button overflow fix; own donate link
   (this release)
-- **0.3** — expanded player and app settings
 - **Later** — optional Android TV-style authorisation to pull your real
   watch history and subscriptions (after a feasibility spike)
 
