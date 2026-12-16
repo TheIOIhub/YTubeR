@@ -110,6 +110,13 @@ Added in YTubeR 0.3:
 - Library redesigned: Playlists first, then a recent-history preview
   block that loads immediately on open
 
+Added in YTubeR 0.3.1:
+
+- With a connected YouTube account (Settings → Account), the comments
+  sheet now has an input bar: post comments under videos and replies to
+  comments without leaving the app, using the same TV sign-in. Live-chat
+  messages cannot be sent yet — the TV token is rejected for chat
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -128,6 +135,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.3** — optional Android TV-style account authorisation,
   personalized home feed, paginated watch recommendations,
   Library redesign (this release)
+- **0.3.1** - post comments and replies with a connected account
 
 ## Build
 
