@@ -24,7 +24,7 @@
     <string name="already_logged_in">Already logged in. You may log out of your account.</string>
     <string name="youtube_account">YouTube account (experimental)</string>
     <string name="youtube_tv_connect">Connect YouTube account</string>
-    <string name="youtube_tv_connect_summary">Sign in to your real YouTube account with a TV device code to pull your subscriptions and watch history into the local database. Read-only, via an unofficial API; your account may be flagged. Off by default.</string>
+    <string name="youtube_tv_connect_summary">Sign in to your real YouTube account with a TV device code to pull your subscriptions and watch history into the local database and post comments on videos. Via an unofficial API; your account may be flagged. Off by default.</string>
     <string name="youtube_tv_import">Import subscriptions and watch history</string>
     <string name="youtube_tv_import_summary">Pulls the latest subscriptions and watch history from your YouTube account into the local database. Nothing is changed on your account.</string>
     <string name="youtube_tv_disconnect">Disconnect YouTube account</string>
@@ -366,6 +366,12 @@
     <string name="pinch_control_summary">Use pinch gesture to zoom in/out</string>
     <string name="comments_disabled">Comments are disabled by the uploader.</string>
     <string name="no_comments_available">This video has no comments.</string>
+    <string name="add_comment_hint">Add a comment…</string>
+    <string name="reply_hint">Write a reply…</string>
+    <string name="post_comment">Post comment</string>
+    <string name="comment_posted">Comment posted</string>
+    <string name="message_send_failed">Couldn\'t send: %1$s</string>
+    <string name="message_send_failed_generic">Couldn\'t send the comment. Please try again.</string>
     <string name="theme_monochrome">Minimalistic monochrome</string>
     <string name="captions_size">Captions size</string>
     <string name="double_tap_seek">Double tap to seek</string>

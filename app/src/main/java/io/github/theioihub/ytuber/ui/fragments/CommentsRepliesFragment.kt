@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.obj.Comment
+import io.github.theioihub.ytuber.api.tvauth.TvInnertubeClient
 import io.github.theioihub.ytuber.constants.IntentData
 import io.github.theioihub.ytuber.databinding.FragmentCommentsBinding
 import io.github.theioihub.ytuber.extensions.formatShort
@@ -67,6 +68,17 @@ class CommentsRepliesFragment : Fragment(R.layout.fragment_comments) {
         binding.commentsRV.layoutManager = layoutManager
 
         binding.commentsRV.adapter = repliesAdapter
+
+        val parentComment = requireArguments().parcelable<Comment>(IntentData.comment)
+        val videoId = requireArguments().getString(IntentData.videoId).orEmpty()
+        setupCommentInput(
+            binding,
+            post = { text ->
+                TvInnertubeClient.createReply(videoId, parentComment!!.commentId, text)
+            },
+            onPosted = { repliesAdapter.refresh() },
+            hintRes = R.string.reply_hint
+        )
 
         commentsSheet?.binding?.btnScrollToTop?.setOnClickListener {
             // scroll back to the top / first comment

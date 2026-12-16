@@ -71,6 +71,10 @@ class CommentsSheet : ExpandablePlayerSheet(R.layout.comments_sheet) {
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
             )
+            // The theme specifies adjustPan, which can leave the comment
+            // input bar hidden behind the keyboard; resize instead so the
+            // sheet (and its bottom input bar) stays above the IME.
+            setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
     }
 
