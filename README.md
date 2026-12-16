@@ -89,6 +89,27 @@ Added in YTubeR 0.2.5:
 - The "Donate" menu item and the About screen card now point to this
   repository instead of LibreTube's GitHub
 
+Added in YTubeR 0.3:
+
+- Optional YouTube account connection (Settings → Account): sign in
+  with an Android TV-style device code to pull your real subscriptions,
+  watch history and playlists into the local database. Read-only and
+  additive, no writes to your account; syncs automatically on app
+  start (throttled) — a video watched on youtube.com shows up in the
+  app without pressing anything. The token is stored encrypted
+  (AndroidKeyStore); disconnect revokes it. Unofficial API — use at
+  your own risk
+- Home feed for connected accounts is personalized (the same
+  recommendations as youtube.com) in the "All" category; home
+  pull-to-refresh now really refetches the subscriptions shelf and
+  advances the feed
+- Trending "Music" category no longer comes from the intermittently
+  empty charts kiosk — it is search-backed like Travel/Mixes/etc.
+- Watch page recommendations are now a vertical list with endless
+  pagination instead of a single horizontal page
+- Library redesigned: Playlists first, then a recent-history preview
+  block that loads immediately on open
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -104,9 +125,9 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.2.4** - home refresh seen-store fix; don't-recommend-channel on watch
   and channel pages
 - **0.2.5** - playlist dialog button overflow fix; own donate link
-  (this release)
-- **Later** — optional Android TV-style authorisation to pull your real
-  watch history and subscriptions (after a feasibility spike)
+- **0.3** — optional Android TV-style account authorisation,
+  personalized home feed, paginated watch recommendations,
+  Library redesign (this release)
 
 ## Build
 
