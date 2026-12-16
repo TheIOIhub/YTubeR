@@ -39,6 +39,11 @@ object PreferenceKeys {
     const val LOGOUT = "logout"
     const val DELETE_ACCOUNT = "delete_account"
 
+    // YouTube TV auth (experimental, read-only pull)
+    const val YOUTUBE_TV_CONNECT = "youtube_tv_connect"
+    const val YOUTUBE_TV_IMPORT = "youtube_tv_import"
+    const val YOUTUBE_TV_DISCONNECT = "youtube_tv_disconnect"
+
     // Player behavior
     const val AUTO_FULLSCREEN = "auto_fullscreen"
     const val AUTOPLAY = "autoplay"

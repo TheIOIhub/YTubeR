@@ -42,6 +42,30 @@
 
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/youtube_account">
+
+        <Preference
+            android:icon="@drawable/ic_login_filled"
+            android:summary="@string/youtube_tv_connect_summary"
+            app:key="youtube_tv_connect"
+            app:title="@string/youtube_tv_connect" />
+
+        <Preference
+            android:icon="@drawable/ic_history_filled"
+            android:summary="@string/youtube_tv_import_summary"
+            app:isPreferenceVisible="false"
+            app:key="youtube_tv_import"
+            app:title="@string/youtube_tv_import" />
+
+        <Preference
+            android:icon="@drawable/ic_login_filled"
+            android:summary="@string/youtube_tv_disconnect_summary"
+            app:isPreferenceVisible="false"
+            app:key="youtube_tv_disconnect"
+            app:title="@string/youtube_tv_disconnect" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/history">
 
         <SwitchPreferenceCompat

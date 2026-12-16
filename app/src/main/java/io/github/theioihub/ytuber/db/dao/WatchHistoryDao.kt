@@ -80,6 +80,10 @@ interface WatchHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(watchHistoryItems: List<WatchHistoryItem>)
 
+    /** Insert-only variant for TV-auth imports: never overwrites existing rows. Returns row ids, -1 when ignored. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertImportedAll(watchHistoryItems: List<WatchHistoryItem>): LongArray
+
     @Delete
     suspend fun delete(watchHistoryItem: WatchHistoryItem)
 
