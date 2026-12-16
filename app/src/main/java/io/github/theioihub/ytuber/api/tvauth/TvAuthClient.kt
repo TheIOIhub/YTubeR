@@ -19,8 +19,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Android TV-style (device-code) authorisation against youtube.com/o/oauth2.
- * Port of the flow maintained in YouTube.js `OAuth2.ts`; see
- * spikes/android-tv-auth/FINDINGS.md for the live-verified behaviour.
+ * Port of the flow maintained in YouTube.js `OAuth2.ts` (live-verified).
  * The client identity is scraped from youtube.com/tv at runtime (creds rotate);
  * no secret is hard-coded in the app.
  */

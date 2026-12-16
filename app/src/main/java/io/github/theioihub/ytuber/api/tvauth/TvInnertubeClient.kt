@@ -46,7 +46,7 @@ data class TvPlaylistSummary(
     val title: String?
 )
 
-// ---------- pure parsers (live TVHTML5 shapes, see spikes/android-tv-auth/FINDINGS.md) ----------
+// ---------- pure parsers (live-verified TVHTML5 shapes) ----------
 
 private fun JsonElement?.obj(): JsonObject? = (this as? JsonObject)
 

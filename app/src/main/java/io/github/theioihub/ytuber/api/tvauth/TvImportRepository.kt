@@ -48,7 +48,7 @@ fun mergeChannels(
 
 /**
  * Manual, read-only pull of the real YouTube subscriptions + watch history
- * into the local Room DB. Additive only; see spikes/android-tv-auth/FINDINGS.md.
+ * into the local Room DB. Additive only.
  */
 object TvImportRepository {
     private const val TAG = "TvImport"

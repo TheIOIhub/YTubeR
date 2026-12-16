@@ -11,9 +11,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Fixtures modelled on the live TVHTML5 responses captured 2026-12-16
-// (see spikes/android-tv-auth/skeleton.py output): tileRenderer tiles with
-// contentId, metadata.tileMetadataRenderer and header thumbnails.
+// Fixtures modelled on the live TVHTML5 responses captured 2026-12-16:
+// tileRenderer tiles with contentId, metadata.tileMetadataRenderer and
+// header thumbnails.
 class TvInnertubeParserTest {
 
     private val channelsJson = """

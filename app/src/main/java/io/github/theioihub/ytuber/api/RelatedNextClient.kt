@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit
  * Live-verified 2026-12-16: page 1 returns ~20 `lockupViewModel` items +
  * a `continuationItemRenderer` token under secondaryResults; later pages
  * carry the token under `appendContinuationItemsAction`. Pages are
- * disjoint (except the current video). See spikes/android-tv-auth/next_probe*.py.
+ * disjoint (except the current video).
  */
 object RelatedNextClient {
     private const val API_KEY = "AIzaSyAO_FJ2SlqU8QSTEHLGCilw_Y9_11qcW8"
