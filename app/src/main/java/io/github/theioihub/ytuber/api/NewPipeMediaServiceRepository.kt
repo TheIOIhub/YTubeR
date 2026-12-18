@@ -122,7 +122,8 @@ fun StreamInfoItem.toStreamItem(
         uploaderAvatar = uploaderAvatarUrl ?: uploaderAvatars.maxByOrNull { it.height }?.url,
         thumbnail = thumbnails.maxByOrNull { it.height }?.url,
         duration = duration,
-        views = viewCount,
+        // Use viewCount from kiosk, default to 0 if null
+        views = viewCount ?: 0,
         uploaderVerified = isUploaderVerified,
         shortDescription = shortDescription,
         isShort = isShortFormContent
