@@ -173,6 +173,12 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
      */
     private var playerLayoutOrientation = Int.MIN_VALUE
 
+    /**
+     * Whether fullscreen was entered because the device was rotated to landscape.
+     * Such fullscreen must not lock the orientation, so rotating back to portrait can exit it.
+     */
+    private var fullscreenEnteredByRotation = false
+
     // Activity that's active during PiP, can be used for controlling its lifecycle.
     private var pipActivity: Activity? = null
 
@@ -460,7 +466,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         initializeTransitionLayout()
         initializeOnClickActions()
 
-        if (PlayerHelper.autoFullscreenEnabled && resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            (PlayerHelper.autoFullscreenEnabled ||
+                baseActivity.screenOrientationPref == ActivityInfo.SCREEN_ORIENTATION_USER)
+        ) {
+            fullscreenEnteredByRotation = true
             setFullscreen()
         }
 
@@ -886,7 +896,9 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         windowInsetsControllerCompat.isAppearanceLightStatusBars = false
 
         commonPlayerViewModel.isFullscreen.value = true
-        updateFullscreenOrientation()
+        if (!fullscreenEnteredByRotation) {
+            updateFullscreenOrientation()
+        }
 
         commonPlayerViewModel.setSheetExpand(null)
 
@@ -900,6 +912,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
         if (activity == null || _binding == null) return
 
         commonPlayerViewModel.isFullscreen.value = false
+        fullscreenEnteredByRotation = false
 
         if (!PlayerHelper.autoFullscreenEnabled) {
             baseActivity.requestedOrientation = baseActivity.screenOrientationPref
@@ -1558,12 +1571,21 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             return
         }
 
-        if (PlayerHelper.autoFullscreenEnabled) {
-            when (newConfig.orientation) {
-                // go to fullscreen mode
-                Configuration.ORIENTATION_LANDSCAPE -> setFullscreen()
-                // exit fullscreen if not landscape
-                else -> unsetFullscreen()
+        when (newConfig.orientation) {
+            // go to fullscreen mode
+            Configuration.ORIENTATION_LANDSCAPE -> {
+                if (commonPlayerViewModel.isFullscreen.value != true) {
+                    fullscreenEnteredByRotation = true
+                    setFullscreen()
+                }
+            }
+            // exit fullscreen if not landscape
+            else -> {
+                if (commonPlayerViewModel.isFullscreen.value == true &&
+                    (PlayerHelper.autoFullscreenEnabled || fullscreenEnteredByRotation)
+                ) {
+                    unsetFullscreen()
+                }
             }
         }
 
