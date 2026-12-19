@@ -117,6 +117,15 @@ Added in YTubeR 0.3.1:
   comments without leaving the app, using the same TV sign-in. Live-chat
   messages cannot be sent yet — the TV token is rejected for chat
 
+Added in YTubeR 0.3.2:
+
+- Rotating the device to landscape while watching a video now always
+  enters fullscreen instead of opening the split video/recommendations
+  layout, even with "Auto-fullscreen" turned off; rotating back to
+  portrait exits fullscreen
+- Fixed a crash when hardware keys were pressed before the search menu
+  was initialized
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -136,6 +145,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
   personalized home feed, paginated watch recommendations,
   Library redesign (this release)
 - **0.3.1** - post comments and replies with a connected account
+- **0.3.2** - fullscreen on landscape rotation; search menu crash fix
 
 ## Build
 
