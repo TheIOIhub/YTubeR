@@ -1,4 +1,4 @@
-﻿package io.github.theioihub.ytuber.api
+package io.github.theioihub.ytuber.api
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

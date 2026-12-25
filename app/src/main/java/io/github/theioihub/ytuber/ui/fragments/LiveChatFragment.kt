@@ -1,4 +1,4 @@
-﻿package io.github.theioihub.ytuber.ui.fragments
+package io.github.theioihub.ytuber.ui.fragments
 
 import android.os.Bundle
 import android.view.View
