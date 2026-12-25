@@ -349,11 +349,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 trendingNextPage = result?.nextPage
                 result?.streams.orEmpty()
             } else {
-                val query = when {
-                    category == TrendingCategory.ALL -> "trending"
-                    category.isSearchBacked -> trendingSearchQuery(category, region)
-                    else -> category.name.lowercase()
-                }
+                val query = if (category == TrendingCategory.ALL) "trending"
+                    else trendingSearchQuery(category, region)
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         if (!trendingSearchStarted) {
