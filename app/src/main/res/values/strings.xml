@@ -23,6 +23,8 @@
     <string name="registered">Registered. Now you can subscribe to channels.</string>
     <string name="already_logged_in">Already logged in. You may log out of your account.</string>
     <string name="youtube_account">YouTube account (experimental)</string>
+    <string name="sign_in_to_youtube">Sign in to YouTube</string>
+    <string name="done">Done</string>
     <string name="youtube_tv_connect">Connect YouTube account</string>
     <string name="youtube_tv_connect_summary">Sign in to your real YouTube account with a TV device code to pull your subscriptions and watch history into the local database and post comments on videos. Via an unofficial API; your account may be flagged. Off by default.</string>
     <string name="youtube_tv_import">Import subscriptions and watch history</string>
