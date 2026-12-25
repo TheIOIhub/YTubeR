@@ -108,16 +108,16 @@ val TrendingCategory.isSearchBacked: Boolean get() = this in SEARCH_TRENDING_CAT
 fun trendingSearchQuery(category: TrendingCategory, region: String): String {
     val ukrainian = region.equals("UA", ignoreCase = true)
     return when (category) {
-        TrendingCategory.GAMING -> if (ukrainian) "????" else "gaming"
-        TrendingCategory.TRAILERS -> if (ukrainian) "????????" else "trailers"
-        TrendingCategory.PODCASTS -> if (ukrainian) "????????" else "podcasts"
-        TrendingCategory.MUSIC -> if (ukrainian) "??????" else "music"
-        TrendingCategory.LIVE -> if (ukrainian) "????? ??????????" else "live stream"
-        TrendingCategory.TRAVEL -> if (ukrainian) "????????" else "travel"
-        TrendingCategory.MIXES -> if (ukrainian) "????" else "mix"
-        TrendingCategory.FILMS -> if (ukrainian) "??????" else "movies"
-        TrendingCategory.WILDLIFE -> if (ukrainian) "???? ???????" else "wildlife"
-        TrendingCategory.RECENT -> if (ukrainian) "???? ?????" else "latest videos"
+        TrendingCategory.GAMING -> if (ukrainian) "ігри" else "gaming"
+        TrendingCategory.TRAILERS -> if (ukrainian) "трейлери" else "trailers"
+        TrendingCategory.PODCASTS -> if (ukrainian) "подкасти" else "podcasts"
+        TrendingCategory.MUSIC -> if (ukrainian) "музика" else "music"
+        TrendingCategory.LIVE -> if (ukrainian) "прямі трансляції" else "live stream"
+        TrendingCategory.TRAVEL -> if (ukrainian) "подорожі" else "travel"
+        TrendingCategory.MIXES -> if (ukrainian) "мікс" else "mix"
+        TrendingCategory.FILMS -> if (ukrainian) "фільми" else "movies"
+        TrendingCategory.WILDLIFE -> if (ukrainian) "жива природа" else "wildlife"
+        TrendingCategory.RECENT -> if (ukrainian) "нові відео" else "latest videos"
         else -> category.name.lowercase()
     }
 }
