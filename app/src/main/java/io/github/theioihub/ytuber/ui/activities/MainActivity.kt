@@ -24,6 +24,7 @@ import androidx.core.view.children
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.get
 import androidx.core.view.isNotEmpty
+import androidx.core.view.isVisible
 import androidx.core.view.size
 import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
@@ -366,6 +367,8 @@ class MainActivity : AbstractPlayerHostActivity() {
 
         // automatically set a different search icon in the playlists
         navController.addOnDestinationChangedListener { _, destination, _ ->
+            binding.appBarLayout.isVisible = destination.id != R.id.shortsFragment
+
             currentSearchType = when (destination.id) {
                 R.id.downloadsFragment -> SearchType.DOWNLOADS
                 R.id.playlistFragment -> SearchType.PLAYLIST
