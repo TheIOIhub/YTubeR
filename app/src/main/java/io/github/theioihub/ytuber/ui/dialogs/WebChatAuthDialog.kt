@@ -50,7 +50,7 @@ class WebChatAuthDialog : DialogFragment() {
             .create()
 
         dialog.setOnShowListener {
-            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 tryCaptureAndFinish(binding)
             }
         }

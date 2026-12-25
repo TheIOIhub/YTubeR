@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class LiveChatClientTest {
     private fun json(text: String) = Json.parseToJsonElement(text)
@@ -142,5 +143,34 @@ class LiveChatClientTest {
     @Test
     fun `findChannelId returns null when missing`() {
         assertNull(LiveChatClient.findChannelId(json("""{"contents":{}}""")))
+    }
+
+    @Test
+    fun `throwIfInnertubeError throws on top-level error object`() {
+        val response = json(
+            """
+            {"error":{"code":403,"message":"Attempted to send an invalid parameter.","status":"INVALID_ARGUMENT"}}
+            """.trimIndent()
+        )
+
+        val ex = runCatching { LiveChatClient.throwIfInnertubeError(response, "Send failed") }
+            .exceptionOrNull() as? IOException
+
+        assertEquals("Send failed (403): Attempted to send an invalid parameter.", ex?.message)
+    }
+
+    @Test
+    fun `throwIfInnertubeError does nothing for success response`() {
+        LiveChatClient.throwIfInnertubeError(json("""{"actions":[]}"""), "Send failed")
+        LiveChatClient.throwIfInnertubeError(json("""{"responseContext":{}}"""), "Send failed")
+    }
+
+    @Test
+    fun `throwIfInnertubeError handles string error value`() {
+        val ex = runCatching {
+            LiveChatClient.throwIfInnertubeError(json("""{"error":"bad request"}"""), "Send failed")
+        }.exceptionOrNull() as? IOException
+
+        assertEquals("Send failed: bad request", ex?.message)
     }
 }

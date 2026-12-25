@@ -1,5 +1,8 @@
 package io.github.theioihub.ytuber.api
 
+import io.github.theioihub.ytuber.api.webauth.buildLiveChatSendBody
+import io.github.theioihub.ytuber.api.webauth.buildSapisidHashHeader
+import io.github.theioihub.ytuber.api.webauth.extractSapisid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -14,6 +17,7 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 
 data class LiveChatMessage(
     val id: String,
@@ -88,27 +92,28 @@ object LiveChatClient {
         messageText: String,
         cookieHeader: String
     ) = withContext(Dispatchers.IO) {
-        val sapisid = io.github.theioihub.ytuber.api.webauth.extractSapisid(cookieHeader)
+        val sapisid = extractSapisid(cookieHeader)
             ?: throw IOException("Missing SAPISID cookie; sign in again")
-        val body = io.github.theioihub.ytuber.api.webauth.buildLiveChatSendBody(
+        val body = buildLiveChatSendBody(
             videoId = videoId,
             channelId = channelId,
             messageText = messageText,
-            clientMessageId = java.util.UUID.randomUUID().toString(),
+            clientMessageId = UUID.randomUUID().toString(),
             context = clientContext()
         )
-        post(
+        val response = post(
             "/youtubei/v1/live_chat/send_message",
             body,
             mapOf(
                 "Cookie" to cookieHeader,
-                "Authorization" to io.github.theioihub.ytuber.api.webauth.buildSapisidHashHeader(sapisid),
+                "Authorization" to buildSapisidHashHeader(sapisid),
                 "Origin" to "https://www.youtube.com",
                 "Referer" to "https://www.youtube.com/watch?v=$videoId",
                 "X-Youtube-Client-Name" to "1",
                 "X-Youtube-Client-Version" to "2.20241220.01.00"
             )
         )
+        throwIfInnertubeError(response, "Send failed")
     }
 
     private fun postNext(videoId: String): JsonElement = post(
@@ -141,6 +146,18 @@ object LiveChatClient {
             ?.jsonObjectOrNull()?.get("browseId")
             ?.jsonPrimitiveOrNull()?.contentOrNull
             ?.takeIf { it.isNotBlank() }
+    }
+
+    fun throwIfInnertubeError(response: JsonElement, action: String = "Request failed") {
+        val root = response.jsonObjectOrNull() ?: return
+        val errorElement = root["error"] ?: return
+        val errorObject = errorElement.jsonObjectOrNull()
+        val message = errorObject?.get("message")?.jsonPrimitiveOrNull()?.contentOrNull
+            ?: errorElement.jsonPrimitiveOrNull()?.contentOrNull
+            ?: errorObject?.get("status")?.jsonPrimitiveOrNull()?.contentOrNull
+            ?: "unknown error"
+        val code = errorObject?.get("code")?.jsonPrimitiveOrNull()?.longOrNull
+        throw IOException(if (code != null) "$action ($code): $message" else "$action: $message")
     }
 
     fun extractContinuation(

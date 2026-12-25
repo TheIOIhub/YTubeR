@@ -139,6 +139,10 @@ class LiveChatFragment : Fragment(R.layout.fragment_live_chat) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (isAuthFailure(e)) {
+                    WebAuthStore.clear()
+                    updateAuthUi()
+                }
                 Toast.makeText(
                     requireContext(),
                     getString(R.string.chat_send_failed, e.message.orEmpty()),
@@ -153,6 +157,14 @@ class LiveChatFragment : Fragment(R.layout.fragment_live_chat) {
     private fun setSending(sending: Boolean) {
         _binding?.btnSendChat?.isEnabled = !sending
         _binding?.chatMessageInput?.isEnabled = !sending
+    }
+
+    private fun isAuthFailure(e: Exception): Boolean {
+        val msg = e.message.orEmpty()
+        return msg.contains("Missing SAPISID", ignoreCase = true) ||
+            msg.contains("HTTP 401", ignoreCase = true) ||
+            msg.contains("UNAUTHENTICATED", ignoreCase = true) ||
+            msg.contains("LOGIN_REQUIRED", ignoreCase = true)
     }
 
     private suspend fun pollLoop() {
