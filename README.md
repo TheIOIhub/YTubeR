@@ -126,6 +126,17 @@ Added in YTubeR 0.3.2:
 - Fixed a crash when hardware keys were pressed before the search menu
   was initialized
 
+Added in YTubeR 0.3.3:
+
+- Home: Bookmarks and Playlists are shown above the Trending section so
+  they are no longer buried under the trending feed; the "Featured" home
+  content toggle is renamed to "Subscriptions" to match the block
+- Shorts: the top app bar is hidden on the Shorts tab for more room, and
+  home Shorts previews are larger with less overlay text
+- Trending categories (Gaming/Trailers/Podcasts/Live/Music) now load via
+  search-backed queries with pagination/refresh, fixing categories that
+  stayed stale or returned no videos (notably Trailers/Podcasts)
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -146,6 +157,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
   Library redesign (this release)
 - **0.3.1** - post comments and replies with a connected account
 - **0.3.2** - fullscreen on landscape rotation; search menu crash fix
+- **0.3.3** - home layout tweaks, bigger Shorts previews, reliable trending categories
 
 ## Build
 
