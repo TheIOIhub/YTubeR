@@ -62,7 +62,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private val trendingAdapter = HomeTrendingAdapter(onShortClick = { openShortsAt(it) })
     private val shortsAdapter = ShortsAdapter(
-        itemWidthDp = 88,
+        itemWidthDp = 140,
         onShortClick = { openShortsAt(it) }
     )
     private val feedAdapter = VideoCardsAdapter(columnWidthDp = 250f)
@@ -300,7 +300,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             shortItems,
             PreferenceHelper.getBlockedChannelKeys()
         )
-        makeVisible(binding.shortsTV, binding.shortsRV)
+        makeVisible(binding.shortsRV)
         shortsAdapter.submitList(shortsPool.take(8))
         submitTrendingDisplayList()
     }

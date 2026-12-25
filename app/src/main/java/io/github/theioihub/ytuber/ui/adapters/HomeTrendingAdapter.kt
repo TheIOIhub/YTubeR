@@ -201,7 +201,7 @@ class HomeTrendingAdapter(
         init {
             binding.shelfRV.layoutManager =
                 LinearLayoutManager(binding.shelfRV.context, RecyclerView.HORIZONTAL, false)
-            binding.shelfRV.adapter = ShortsAdapter(itemWidthDp = 88, onShortClick = onShortClick)
+            binding.shelfRV.adapter = ShortsAdapter(itemWidthDp = 140, onShortClick = onShortClick)
         }
     }
 
