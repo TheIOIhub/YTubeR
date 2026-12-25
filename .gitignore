@@ -35,3 +35,6 @@ google-services.json
 
 docs/
 __pycache__/
+
+# Local agent instructions
+AGENTS.md

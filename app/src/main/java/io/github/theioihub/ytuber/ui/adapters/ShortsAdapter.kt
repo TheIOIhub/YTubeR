@@ -3,6 +3,7 @@ package io.github.theioihub.ytuber.ui.adapters
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.api.obj.StreamItem
@@ -38,7 +39,7 @@ class ShortsAdapter(
 
         with(holder.binding) {
             shortTitle.text = video.title
-            shortInfo.text = TextUtils.formatViewsString(root.context, video.views ?: -1, video.uploaded)
+            shortInfo.isVisible = false
             video.duration?.let { thumbnailDuration.setFormattedDuration(it, true, video.uploaded) }
             ImageHelper.loadImage(video.thumbnail, thumbnail)
 

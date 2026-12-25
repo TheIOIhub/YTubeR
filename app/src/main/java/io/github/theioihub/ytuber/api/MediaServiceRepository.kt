@@ -84,18 +84,22 @@ enum class TrendingCategory(@StringRes val titleRes: Int) {
 }
 
 /**
- * Categories without an extractor kiosk: served by search instead (the
- * bundled extractor only ships Trending/Gaming/MoviesTrailers/Podcasts/
- * Music/Live kiosks). See `NewPipeMediaServiceRepository.fetchSearchTrending`.
+ * Categories served by search instead of the extractor's trending kiosks.
+ * Charts kiosks often have no continuation (nextPage = null) and some
+ * (trailers/podcasts) are unreliable, so search gives real pagination and
+ * fresher, actually-updating results. See `NewPipeMediaServiceRepository.fetchSearchTrending`.
  */
 val SEARCH_TRENDING_CATEGORIES: Set<TrendingCategory> = setOf(
+    TrendingCategory.GAMING,
+    TrendingCategory.TRAILERS,
+    TrendingCategory.PODCASTS,
+    TrendingCategory.MUSIC,
+    TrendingCategory.LIVE,
     TrendingCategory.TRAVEL,
     TrendingCategory.MIXES,
     TrendingCategory.FILMS,
     TrendingCategory.WILDLIFE,
-    TrendingCategory.RECENT,
-    // The trending_music kiosk intermittently returns nothing; search is reliable.
-    TrendingCategory.MUSIC
+    TrendingCategory.RECENT
 )
 
 val TrendingCategory.isSearchBacked: Boolean get() = this in SEARCH_TRENDING_CATEGORIES
@@ -104,7 +108,11 @@ val TrendingCategory.isSearchBacked: Boolean get() = this in SEARCH_TRENDING_CAT
 fun trendingSearchQuery(category: TrendingCategory, region: String): String {
     val ukrainian = region.equals("UA", ignoreCase = true)
     return when (category) {
+        TrendingCategory.GAMING -> if (ukrainian) "ігри" else "gaming"
+        TrendingCategory.TRAILERS -> if (ukrainian) "трейлери" else "trailers"
+        TrendingCategory.PODCASTS -> if (ukrainian) "подкасти" else "podcasts"
         TrendingCategory.MUSIC -> if (ukrainian) "музика" else "music"
+        TrendingCategory.LIVE -> if (ukrainian) "прямі трансляції" else "live stream"
         TrendingCategory.TRAVEL -> if (ukrainian) "подорожі" else "travel"
         TrendingCategory.MIXES -> if (ukrainian) "мікс" else "mix"
         TrendingCategory.FILMS -> if (ukrainian) "фільми" else "movies"
