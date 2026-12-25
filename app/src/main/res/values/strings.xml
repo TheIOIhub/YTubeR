@@ -346,6 +346,12 @@
     <string name="more_options">More options</string>
     <string name="live_chat">Live chat</string>
     <string name="live_chat_unavailable">Live chat is not available for this stream</string>
+    <string name="sign_in_to_chat">Sign in to chat</string>
+    <string name="send_chat_message">Send</string>
+    <string name="chat_message_hint">Say something...</string>
+    <string name="chat_message_sent">Message sent</string>
+    <string name="chat_send_failed">Could not send message: %1$s</string>
+    <string name="chat_not_signed_in">Sign in to send messages</string>
     <string name="blocked_channels">Blocked channels</string>
     <string name="channel_blocked">%1$s blocked</string>
     <string name="no_blocked_channels">No blocked channels</string>
