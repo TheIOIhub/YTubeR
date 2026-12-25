@@ -123,4 +123,24 @@ class LiveChatClientTest {
         assertEquals(listOf("2", "3"), merged.map { it.id })
         assertTrue(mergeLiveChatMessages(existing, emptyList()).size == 2)
     }
+
+    @Test
+    fun `findChannelId reads videoOwnerRenderer browseId`() {
+        val next = json(
+            """
+            {"contents":{"twoColumnWatchNextResults":{"results":{"results":{"contents":[
+              {"videoSecondaryInfoRenderer":{"owner":{"videoOwnerRenderer":{
+                "title":{"runs":[{"text":"Channel"}]},
+                "navigationEndpoint":{"browseEndpoint":{"browseId":"UC123"}}
+              }}}}
+            ]}}}}}
+            """.trimIndent()
+        )
+        assertEquals("UC123", LiveChatClient.findChannelId(next))
+    }
+
+    @Test
+    fun `findChannelId returns null when missing`() {
+        assertNull(LiveChatClient.findChannelId(json("""{"contents":{}}""")))
+    }
 }

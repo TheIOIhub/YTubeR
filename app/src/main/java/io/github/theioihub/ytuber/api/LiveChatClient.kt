@@ -1,4 +1,4 @@
-package io.github.theioihub.ytuber.api
+﻿package io.github.theioihub.ytuber.api
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -33,6 +33,11 @@ data class LiveChatPollResult(
     val continuation: LiveChatContinuation?
 )
 
+data class LiveChatBootstrap(
+    val continuation: LiveChatContinuation,
+    val channelId: String?
+)
+
 /** Merges [incoming] after [existing], deduplicating by id and keeping the newest tail. */
 fun mergeLiveChatMessages(
     existing: List<LiveChatMessage>,
@@ -54,24 +59,14 @@ object LiveChatClient {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"
 
     suspend fun fetchInitialContinuation(videoId: String): LiveChatContinuation? =
+        fetchInitialBootstrap(videoId)?.continuation
+
+    suspend fun fetchInitialBootstrap(videoId: String): LiveChatBootstrap? =
         withContext(Dispatchers.IO) {
             runCatching {
-                val response = post(
-                    "/youtubei/v1/next",
-                    buildJsonObject {
-                        put("context", clientContext())
-                        put("videoId", videoId)
-                        put("playbackContext", buildJsonObject {
-                            put("contentPlaybackContext", buildJsonObject {
-                                put("vis", 0)
-                                put("splay", false)
-                                put("autoplay", true)
-                                put("html5Playback", true)
-                            })
-                        })
-                    }
-                )
-                findInitialContinuation(response)
+                val response = postNext(videoId)
+                val continuation = findInitialContinuation(response) ?: return@runCatching null
+                LiveChatBootstrap(continuation, findChannelId(response))
             }.getOrNull()
         }
 
@@ -87,11 +82,65 @@ object LiveChatClient {
             parseLiveChatPoll(response)
         }
 
+    suspend fun sendMessage(
+        videoId: String,
+        channelId: String,
+        messageText: String,
+        cookieHeader: String
+    ) = withContext(Dispatchers.IO) {
+        val sapisid = io.github.theioihub.ytuber.api.webauth.extractSapisid(cookieHeader)
+            ?: throw IOException("Missing SAPISID cookie; sign in again")
+        val body = io.github.theioihub.ytuber.api.webauth.buildLiveChatSendBody(
+            videoId = videoId,
+            channelId = channelId,
+            messageText = messageText,
+            clientMessageId = java.util.UUID.randomUUID().toString(),
+            context = clientContext()
+        )
+        post(
+            "/youtubei/v1/live_chat/send_message",
+            body,
+            mapOf(
+                "Cookie" to cookieHeader,
+                "Authorization" to io.github.theioihub.ytuber.api.webauth.buildSapisidHashHeader(sapisid),
+                "Origin" to "https://www.youtube.com",
+                "Referer" to "https://www.youtube.com/watch?v=$videoId",
+                "X-Youtube-Client-Name" to "1",
+                "X-Youtube-Client-Version" to "2.20241220.01.00"
+            )
+        )
+    }
+
+    private fun postNext(videoId: String): JsonElement = post(
+        "/youtubei/v1/next",
+        buildJsonObject {
+            put("context", clientContext())
+            put("videoId", videoId)
+            put("playbackContext", buildJsonObject {
+                put("contentPlaybackContext", buildJsonObject {
+                    put("vis", 0)
+                    put("splay", false)
+                    put("autoplay", true)
+                    put("html5Playback", true)
+                })
+            })
+        }
+    )
+
     /** Finds the first `liveChatRenderer` in a `next` response and its bootstrap (reload) token. */
     fun findInitialContinuation(nextResponse: JsonElement): LiveChatContinuation? {
         val renderer = findFirstWithKey(nextResponse, "liveChatRenderer") ?: return null
         val continuations = (renderer as? JsonObject)?.get("continuations") ?: return null
         return extractContinuation(continuations, preferReload = true)
+    }
+
+    fun findChannelId(nextResponse: JsonElement): String? {
+        val owner = findFirstWithKey(nextResponse, "videoOwnerRenderer") as? JsonObject ?: return null
+        return owner["navigationEndpoint"]
+            ?.jsonObjectOrNull()?.get("browseEndpoint")
+            ?.jsonObjectOrNull()?.get("browseId")
+            ?.jsonPrimitiveOrNull()?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
     }
 
     fun extractContinuation(
@@ -194,7 +243,11 @@ object LiveChatClient {
         })
     }
 
-    private fun post(path: String, body: JsonObject): JsonElement {
+    private fun post(
+        path: String,
+        body: JsonObject,
+        extraHeaders: Map<String, String> = emptyMap()
+    ): JsonElement {
         val connection = (URL("https://www.youtube.com$path?key=$API_KEY&prettyPrint=false")
             .openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -205,6 +258,7 @@ object LiveChatClient {
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Origin", "https://www.youtube.com")
             setRequestProperty("Referer", "https://www.youtube.com/")
+            extraHeaders.forEach { (key, value) -> setRequestProperty(key, value) }
         }
         try {
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
