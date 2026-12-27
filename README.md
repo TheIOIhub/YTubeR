@@ -146,6 +146,18 @@ Added in YTubeR 0.3.4:
 - Notifications: the app requests notification permission on Android 13+ and
   adds 5/10 minute check intervals
 
+Added in YTubeR 0.3.5:
+
+- Notifications for new videos and livestreams now arrive reliably:
+  - permission checks are Android-version aware, and Android 13+ asks for
+    notification permission on startup and in notification settings
+  - the last-checked timestamp is no longer advanced while notification
+    permission is missing, so streams detected without permission are not lost
+  - the first check initializes a baseline instead of staying at zero, so
+    notifications work even if the Subscriptions tab was never opened
+  - changing notification settings reschedules the worker only after the new
+    preference is saved; the 5/10 minute check intervals are kept
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -168,6 +180,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.3.2** - fullscreen on landscape rotation; search menu crash fix
 - **0.3.3** - home layout tweaks, bigger Shorts previews, reliable trending categories
 - **0.3.4** - fresh home/trending refresh results; notification permission and 5/10 min intervals
+- **0.3.5** - reliable new video/livestream notifications and permission handling
 
 ## Build
 
