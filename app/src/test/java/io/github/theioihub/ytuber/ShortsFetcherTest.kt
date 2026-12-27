@@ -153,8 +153,8 @@ class ShortsFetcherTest {
     }
 
     @Test
-    fun `new trending categories exist and are search-backed`() {
-        val newCategories = listOf(
+    fun `trending categories search-backed set matches current config`() {
+        val noKioskCategories = listOf(
             TrendingCategory.TRAVEL,
             TrendingCategory.MIXES,
             TrendingCategory.FILMS,
@@ -162,15 +162,27 @@ class ShortsFetcherTest {
             TrendingCategory.RECENT
         )
 
-        newCategories.forEach { category ->
+        noKioskCategories.forEach { category ->
             assertEquals("$category must be search-backed", true, category.isSearchBacked)
             assertEquals("", category.kioskId())
         }
-        // MUSIC joined the search-backed set (trending_music kiosk was unreliable)
-        assertEquals(newCategories.toSet() + TrendingCategory.MUSIC, SEARCH_TRENDING_CATEGORIES)
+
+        val expectedSearchBacked = setOf(
+            TrendingCategory.GAMING,
+            TrendingCategory.TRAILERS,
+            TrendingCategory.PODCASTS,
+            TrendingCategory.MUSIC,
+            TrendingCategory.LIVE,
+            TrendingCategory.TRAVEL,
+            TrendingCategory.MIXES,
+            TrendingCategory.FILMS,
+            TrendingCategory.WILDLIFE,
+            TrendingCategory.RECENT
+        )
+        assertEquals(expectedSearchBacked, SEARCH_TRENDING_CATEGORIES)
         assertEquals(TrendingCategory.ALL, TrendingCategory.entries.first())
-        assertEquals(false, TrendingCategory.GAMING.isSearchBacked)
         assertEquals(false, TrendingCategory.ALL.isSearchBacked)
+        assertEquals(true, TrendingCategory.GAMING.isSearchBacked)
     }
 
     @Test
@@ -219,9 +231,16 @@ class ShortsFetcherTest {
     }
 
     @Test
-    fun `nextTrendingOffset advances on forced refresh and cycles`() {
-        assertEquals(1, nextTrendingOffset(current = 0, forceRefresh = true, changed = false))
-        assertEquals(0, nextTrendingOffset(current = 3, forceRefresh = true, changed = false))
+    fun `nextTrendingOffset picks a different page on forced refresh and resets on change`() {
+        repeat(20) {
+            val next = nextTrendingOffset(current = 0, forceRefresh = true, changed = false)
+            assertEquals(true, next in 1..3)
+            assertEquals(true, next != 0)
+        }
+        repeat(20) {
+            val next = nextTrendingOffset(current = 3, forceRefresh = true, changed = false)
+            assertEquals(true, next in 0..2)
+        }
         assertEquals(2, nextTrendingOffset(current = 2, forceRefresh = false, changed = false))
         assertEquals(0, nextTrendingOffset(current = 2, forceRefresh = true, changed = true))
         assertEquals(0, nextTrendingOffset(current = 2, forceRefresh = false, changed = true))

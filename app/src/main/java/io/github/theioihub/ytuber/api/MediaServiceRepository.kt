@@ -146,13 +146,17 @@ fun unseenTrendingItems(
 }
 
 /**
- * Next home-trending page offset: advances by one (cycling) only on a forced
- * refresh with unchanged category/region; a category/region change resets to 0.
+ * Next trending page offset: a forced refresh picks a different page so the
+ * feed actually changes; a category/region change resets to 0.
  */
 fun nextTrendingOffset(current: Int, forceRefresh: Boolean, changed: Boolean): Int = when {
     changed -> 0
     !forceRefresh -> current.coerceIn(0, MAX_TRENDING_PAGE_OFFSET)
-    else -> (current.coerceIn(0, MAX_TRENDING_PAGE_OFFSET) + 1) % (MAX_TRENDING_PAGE_OFFSET + 1)
+    else -> {
+        val cur = current.coerceIn(0, MAX_TRENDING_PAGE_OFFSET)
+        val range = 0..MAX_TRENDING_PAGE_OFFSET
+        range.filter { it != cur }.randomOrNull() ?: 0
+    }
 }
 
 val DEFAULT_TRENDING_CATEGORY = TrendingCategory.ALL

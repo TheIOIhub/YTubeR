@@ -65,7 +65,7 @@ class TrendsFragment : Fragment(R.layout.fragment_trends) {
         binding.trendingRegion.setOnClickListener {
             showChangeRegionDialog(requireContext()) {
                 adapter.getFragmentAt(binding.pager.currentItem)?.also {
-                    it.refreshTrending()
+                    it.refreshTrending(forceRefresh = true)
                 }
             }
         }
@@ -163,7 +163,7 @@ class TrendsContentFragment : DynamicLayoutManagerFragment(R.layout.fragment_tre
                 )
                     .setAction(R.string.change) {
                         TrendsFragment.showChangeRegionDialog(requireContext()) {
-                            refreshTrending()
+                            refreshTrending(forceRefresh = true)
                         }
                     }
                     .show()
@@ -172,7 +172,7 @@ class TrendsContentFragment : DynamicLayoutManagerFragment(R.layout.fragment_tre
 
         binding.homeRefresh.isEnabled = true
         binding.homeRefresh.setOnRefreshListener {
-            refreshTrending()
+            refreshTrending(forceRefresh = true)
         }
 
         binding.recview.addOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -214,8 +214,8 @@ class TrendsContentFragment : DynamicLayoutManagerFragment(R.layout.fragment_tre
         if (!show) binding.homeRefresh.isRefreshing = false
     }
 
-    fun refreshTrending() {
+    fun refreshTrending(forceRefresh: Boolean = false) {
         toggleLoadingIndicator(true)
-        viewModel.fetchTrending(requireContext(), category)
+        viewModel.fetchTrending(requireContext(), category, forceRefresh = forceRefresh)
     }
 }

@@ -119,10 +119,11 @@ class HomeViewModel : ViewModel() {
         // for real; pull-to-refresh advances to the next page.
         if (category == TrendingCategory.ALL && TvAuthStore.isConnected()) {
             loadPersonalizedTrending(forceRefresh)?.let { personalized ->
+                val streams = if (forceRefresh) personalized.streams.shuffled() else personalized.streams
                 trending.updateIfChanged(
                     Pair(
                         category,
-                        TrendsViewModel.TrendingStreams(region, personalized.streams, personalized.nextPage)
+                        TrendsViewModel.TrendingStreams(region, streams, personalized.nextPage)
                     )
                 )
                 return
@@ -145,10 +146,12 @@ class HomeViewModel : ViewModel() {
         )
         if (wrapped) PreferenceHelper.clearSeenTrending()
 
+        val finalStreams = if (forceRefresh || wrapped) streams.shuffled() else streams
+
         trending.updateIfChanged(
             Pair(
                 category,
-                TrendsViewModel.TrendingStreams(region, streams, result.nextPage)
+                TrendsViewModel.TrendingStreams(region, finalStreams, result.nextPage)
             )
         )
     }

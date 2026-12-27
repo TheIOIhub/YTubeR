@@ -60,7 +60,8 @@ class ShortsViewModel : ViewModel() {
                 runCatching { ShortsFetcher.fetchFirstPage() }.getOrNull()
             }
             currentPage = page
-            shorts.value = page?.items.orEmpty()
+            val items = page?.items.orEmpty()
+            shorts.value = if (force && items.isNotEmpty()) items.shuffled() else items
             isLoading.value = false
         }
     }
