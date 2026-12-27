@@ -23,8 +23,6 @@
     <string name="registered">Registered. Now you can subscribe to channels.</string>
     <string name="already_logged_in">Already logged in. You may log out of your account.</string>
     <string name="youtube_account">YouTube account (experimental)</string>
-    <string name="sign_in_to_youtube">Sign in to YouTube</string>
-    <string name="done">Done</string>
     <string name="youtube_tv_connect">Connect YouTube account</string>
     <string name="youtube_tv_connect_summary">Sign in to your real YouTube account with a TV device code to pull your subscriptions and watch history into the local database and post comments on videos. Via an unofficial API; your account may be flagged. Off by default.</string>
     <string name="youtube_tv_import">Import subscriptions and watch history</string>
@@ -251,6 +249,8 @@
     <string name="notify_new_streams">Show notifications for new streams</string>
     <string name="notify_new_streams_summary">Display notifications for new streams from creators you follow</string>
     <string name="checking_frequency">Checking every …</string>
+    <string name="checking_frequency_5_minutes">5 minutes</string>
+    <string name="checking_frequency_10_minutes">10 minutes</string>
     <string name="checking_frequency_15_minutes">15 minutes</string>
     <string name="checking_frequency_30_minutes">30 minutes</string>
     <string name="checking_frequency_60_minutes">60 minutes</string>
@@ -346,12 +346,6 @@
     <string name="more_options">More options</string>
     <string name="live_chat">Live chat</string>
     <string name="live_chat_unavailable">Live chat is not available for this stream</string>
-    <string name="sign_in_to_chat">Sign in to chat</string>
-    <string name="send_chat_message">Send</string>
-    <string name="chat_message_hint">Say something...</string>
-    <string name="chat_message_sent">Message sent</string>
-    <string name="chat_send_failed">Could not send message: %1$s</string>
-    <string name="chat_not_signed_in">Sign in to send messages</string>
     <string name="blocked_channels">Blocked channels</string>
     <string name="channel_blocked">%1$s blocked</string>
     <string name="no_blocked_channels">No blocked channels</string>

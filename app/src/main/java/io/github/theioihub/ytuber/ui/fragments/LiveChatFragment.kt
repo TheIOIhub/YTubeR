@@ -2,8 +2,6 @@ package io.github.theioihub.ytuber.ui.fragments
 
 import android.os.Bundle
 import android.view.View
-import android.view.inputmethod.EditorInfo
-import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -16,17 +14,13 @@ import io.github.theioihub.ytuber.R
 import io.github.theioihub.ytuber.api.LiveChatClient
 import io.github.theioihub.ytuber.api.LiveChatMessage
 import io.github.theioihub.ytuber.api.mergeLiveChatMessages
-import io.github.theioihub.ytuber.api.webauth.WebAuthStore
 import io.github.theioihub.ytuber.databinding.FragmentLiveChatBinding
 import io.github.theioihub.ytuber.ui.adapters.LiveChatAdapter
-import io.github.theioihub.ytuber.ui.dialogs.WebChatAuthDialog
 import io.github.theioihub.ytuber.ui.models.CommentsViewModel
 import io.github.theioihub.ytuber.ui.sheets.CommentsSheet
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Live chat for streams, shown in the comments sheet instead of standard
@@ -43,7 +37,6 @@ class LiveChatFragment : Fragment(R.layout.fragment_live_chat) {
 
     private var messages: List<LiveChatMessage> = emptyList()
     private var atBottom = true
-    private var channelId: String? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -62,109 +55,11 @@ class LiveChatFragment : Fragment(R.layout.fragment_live_chat) {
             }
         })
 
-        updateAuthUi()
-
-        binding.btnSignInChat.setOnClickListener {
-            WebChatAuthDialog().show(childFragmentManager, "web_chat_auth")
-        }
-        childFragmentManager.setFragmentResultListener(WebChatAuthDialog.RESULT_KEY, viewLifecycleOwner) { _, bundle ->
-            if (bundle.getBoolean(WebChatAuthDialog.RESULT_LOGGED_IN, false)) {
-                updateAuthUi()
-            }
-        }
-
-        binding.btnSendChat.setOnClickListener { sendCurrentMessage() }
-        binding.chatMessageInput.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_SEND) {
-                sendCurrentMessage()
-                true
-            } else {
-                false
-            }
-        }
-
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 pollLoop()
             }
         }
-    }
-
-    private fun updateAuthUi() {
-        val loggedIn = WebAuthStore.isLoggedIn()
-        _binding?.chatInputRow?.isVisible = loggedIn
-        _binding?.btnSignInChat?.isVisible = !loggedIn
-    }
-
-    private fun sendCurrentMessage() {
-        val binding = _binding ?: return
-        val messageText = binding.chatMessageInput.text?.toString()?.trim().orEmpty()
-        if (messageText.isEmpty()) return
-
-        val cookie = WebAuthStore.getCookieHeader()
-        if (cookie == null || !WebAuthStore.isLoggedIn()) {
-            Toast.makeText(requireContext(), R.string.chat_not_signed_in, Toast.LENGTH_SHORT).show()
-            updateAuthUi()
-            return
-        }
-
-        val channelId = channelId
-        if (channelId == null) {
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.chat_send_failed, "missing channel id"),
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        val videoId = viewModel.videoIdLiveData.value
-        if (videoId == null) {
-            Toast.makeText(
-                requireContext(),
-                getString(R.string.chat_send_failed, "missing video id"),
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
-        setSending(true)
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    LiveChatClient.sendMessage(videoId, channelId, messageText, cookie)
-                }
-                _binding?.chatMessageInput?.text?.clear()
-                Toast.makeText(requireContext(), R.string.chat_message_sent, Toast.LENGTH_SHORT).show()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (isAuthFailure(e)) {
-                    WebAuthStore.clear()
-                    updateAuthUi()
-                }
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.chat_send_failed, e.message.orEmpty()),
-                    Toast.LENGTH_SHORT
-                ).show()
-            } finally {
-                setSending(false)
-            }
-        }
-    }
-
-    private fun setSending(sending: Boolean) {
-        _binding?.btnSendChat?.isEnabled = !sending
-        _binding?.chatMessageInput?.isEnabled = !sending
-    }
-
-    private fun isAuthFailure(e: Exception): Boolean {
-        val msg = e.message.orEmpty()
-        return msg.contains("Missing SAPISID", ignoreCase = true) ||
-            msg.contains("HTTP 401", ignoreCase = true) ||
-            msg.contains("UNAUTHENTICATED", ignoreCase = true) ||
-            msg.contains("LOGIN_REQUIRED", ignoreCase = true)
     }
 
     private suspend fun pollLoop() {
@@ -175,9 +70,7 @@ class LiveChatFragment : Fragment(R.layout.fragment_live_chat) {
         binding.errorTV.isVisible = false
 
         var continuation = try {
-            val bootstrap = LiveChatClient.fetchInitialBootstrap(videoId)
-            channelId = bootstrap?.channelId
-            bootstrap?.continuation
+            LiveChatClient.fetchInitialContinuation(videoId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

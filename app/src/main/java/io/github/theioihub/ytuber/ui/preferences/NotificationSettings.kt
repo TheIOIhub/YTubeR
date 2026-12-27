@@ -17,8 +17,8 @@ import io.github.theioihub.ytuber.ui.base.BasePreferenceFragment
 class NotificationSettings : BasePreferenceFragment() {
     private val requestNotificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) {
-        updateNotificationPrefs()
+    ) { granted ->
+        if (granted) updateNotificationPrefs()
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -30,14 +30,8 @@ class NotificationSettings : BasePreferenceFragment() {
         val requiredNetwork = findPreference<ListPreference>(PreferenceKeys.REQUIRED_NETWORK)
 
         notificationsEnabled?.setOnPreferenceChangeListener { _, newValue ->
-            if (newValue == true &&
-                !NotificationHelper.hasNotificationPermission(requireContext())
-            ) {
-                PreferenceHelper.putBoolean(
-                    PreferenceKeys.NOTIFICATION_PERMISSION_ASKED,
-                    true
-                )
-                requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (newValue == true) {
+                ensureNotificationPermission()
             }
             // preference value is persisted after this callback returns
             scheduleNotificationWork()
@@ -54,9 +48,13 @@ class NotificationSettings : BasePreferenceFragment() {
             true
         }
 
-        if (PreferenceHelper.getBoolean(PreferenceKeys.NOTIFICATION_ENABLED, true) &&
-            !NotificationHelper.hasNotificationPermission(requireContext())
-        ) {
+        if (notificationsEnabled?.isChecked == true) {
+            ensureNotificationPermission()
+        }
+    }
+
+    private fun ensureNotificationPermission() {
+        if (!NotificationHelper.hasNotificationPermission(requireContext())) {
             PreferenceHelper.putBoolean(PreferenceKeys.NOTIFICATION_PERMISSION_ASKED, true)
             requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
