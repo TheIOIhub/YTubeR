@@ -93,6 +93,7 @@ object PreferenceKeys {
 
     // Notifications
     const val NOTIFICATION_ENABLED = "notification_toggle"
+    const val NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
     const val SHORTS_NOTIFICATIONS = "shorts_notifications"
     const val CHECKING_FREQUENCY = "checking_frequency"
     const val REQUIRED_NETWORK = "required_network"

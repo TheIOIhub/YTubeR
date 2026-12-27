@@ -1,6 +1,10 @@
 package io.github.theioihub.ytuber.helpers
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -12,6 +16,18 @@ import java.util.concurrent.TimeUnit
 
 object NotificationHelper {
     private const val NOTIFICATION_WORK_NAME = "NotificationService"
+
+    /**
+     * Whether the app is allowed to post notifications.
+     * POST_NOTIFICATIONS is only a runtime permission on Android 13+.
+     */
+    fun hasNotificationPermission(context: Context): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+    }
 
     /**
      * Enqueue the work manager task

@@ -1,18 +1,15 @@
 package io.github.theioihub.ytuber.workers
 
-import android.Manifest
 import android.app.Notification
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.NotificationManagerCompat.NotificationWithIdAndTag
 import androidx.core.app.PendingIntentCompat
-import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import io.github.theioihub.ytuber.LibreTubeApp.Companion.PUSH_CHANNEL_NAME
@@ -24,6 +21,7 @@ import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.extensions.TAG
 import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.helpers.ImageHelper
+import io.github.theioihub.ytuber.helpers.NotificationHelper
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.repo.FeedRefresh
 import io.github.theioihub.ytuber.ui.activities.MainActivity
@@ -90,9 +88,18 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
         }
 
         val lastFeedCheckMillis = PreferenceHelper.getLastCheckedFeedTime(seenByUser = false)
+        val newestUpload = videoFeed.maxOfOrNull { it.uploaded } ?: return true
 
         // first time notifications are enabled or no new video available
-        if (lastFeedCheckMillis == 0L || videoFeed.none { it.uploaded > lastFeedCheckMillis }) return true
+        if (lastFeedCheckMillis == 0L) {
+            PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
+            return true
+        }
+        if (videoFeed.none { it.uploaded > lastFeedCheckMillis }) return true
+
+        // keep the last checked time untouched until notifications can actually be shown,
+        // otherwise videos uploaded while permission is missing are silently lost
+        if (!NotificationHelper.hasNotificationPermission(applicationContext)) return true
 
         val channelsToIgnore = PreferenceHelper.getIgnorableNotificationChannels()
         val enableShortsNotification =
@@ -109,7 +116,7 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
             .groupBy { it.uploaderUrl!!.toID() }
 
         // update the last feed check time in order to not show the same notification again
-        PreferenceHelper.updateLastFeedWatchedTime(videoFeed.first().uploaded, seenByUser = false)
+        PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
 
         // return if the previous video didn't get found or all the channels have notifications disabled
         if (channelGroups.isEmpty()) return true
@@ -130,15 +137,6 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
      * For more information, see https://developer.android.com/develop/ui/views/notifications/group
      */
     private suspend fun createNotificationsForChannel(group: String, streams: List<StreamItem>) {
-        // Avoid creating notifications if permission is not granted.
-        if (ContextCompat.checkSelfPermission(
-                applicationContext,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            return
-        }
-
         val summaryId = group.hashCode()
         val intent = Intent(applicationContext, MainActivity::class.java)
             .setFlags(INTENT_FLAGS)

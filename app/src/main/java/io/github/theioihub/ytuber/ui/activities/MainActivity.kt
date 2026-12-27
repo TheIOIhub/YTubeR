@@ -1,5 +1,6 @@
 package io.github.theioihub.ytuber.ui.activities
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
@@ -33,6 +34,7 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.onNavDestinationSelected
 import androidx.navigation.ui.setupWithNavController
 import androidx.recyclerview.widget.RecyclerView
+import androidx.work.ExistingPeriodicWorkPolicy
 import io.github.theioihub.ytuber.BuildConfig
 import io.github.theioihub.ytuber.NavDirections
 import io.github.theioihub.ytuber.R
@@ -51,6 +53,7 @@ import io.github.theioihub.ytuber.helpers.IntentHelper
 import io.github.theioihub.ytuber.helpers.NavBarHelper
 import io.github.theioihub.ytuber.helpers.NavigationHelper
 import io.github.theioihub.ytuber.helpers.NetworkHelper
+import io.github.theioihub.ytuber.helpers.NotificationHelper
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.helpers.ThemeHelper
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
@@ -93,6 +96,17 @@ class MainActivity : AbstractPlayerHostActivity() {
     // PlaylistOptionsBottomSheet instead if Android allowed us to
     private var playlistExportFormat: ImportFormat = ImportFormat.NEWPIPE
     private var exportPlaylistId: String? = null
+    private val requestNotificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            NotificationHelper.enqueueWork(
+                this,
+                ExistingPeriodicWorkPolicy.UPDATE
+            )
+        }
+    }
+
     private val createPlaylistsFile = registerForActivityResult(
         ActivityResultContracts.CreateDocument(FILETYPE_ANY)
     ) { uri ->
@@ -238,6 +252,8 @@ class MainActivity : AbstractPlayerHostActivity() {
 
         setupSubscriptionsBadge()
 
+        requestNotificationPermissionIfNeeded()
+
         loadIntentData()
 
         showUserInfoDialogIfNeeded()
@@ -321,6 +337,25 @@ class MainActivity : AbstractPlayerHostActivity() {
                 )
             }
         }
+    }
+
+    /**
+     * Ask for the Android 13+ notification permission once, when notifications are enabled.
+     */
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (!PreferenceHelper.getBoolean(PreferenceKeys.NOTIFICATION_ENABLED, true)) return
+        if (NotificationHelper.hasNotificationPermission(this)) return
+        if (PreferenceHelper.getBoolean(
+                PreferenceKeys.NOTIFICATION_PERMISSION_ASKED,
+                false
+            )
+        ) {
+            return
+        }
+
+        PreferenceHelper.putBoolean(PreferenceKeys.NOTIFICATION_PERMISSION_ASKED, true)
+        requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun isSearchInProgress(): Boolean {
