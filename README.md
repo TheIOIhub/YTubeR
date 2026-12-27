@@ -137,6 +137,15 @@ Added in YTubeR 0.3.3:
   search-backed queries with pagination/refresh, fixing categories that
   stayed stale or returned no videos (notably Trailers/Podcasts)
 
+Added in YTubeR 0.3.4:
+
+- Home/Trending: pull-to-refresh now picks a different trending offset and
+  shuffles refreshed results so home and trending categories don't repeat
+  the same pool; the category screen uses the same refresh variation and
+  Shorts are shuffled on forced reload
+- Notifications: the app requests notification permission on Android 13+ and
+  adds 5/10 minute check intervals
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -158,6 +167,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.3.1** - post comments and replies with a connected account
 - **0.3.2** - fullscreen on landscape rotation; search menu crash fix
 - **0.3.3** - home layout tweaks, bigger Shorts previews, reliable trending categories
+- **0.3.4** - fresh home/trending refresh results; notification permission and 5/10 min intervals
 
 ## Build
 
