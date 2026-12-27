@@ -133,6 +133,8 @@
     </string-array>
 
     <string-array name="checkingFrequency">
+        <item>@string/checking_frequency_5_minutes</item>
+        <item>@string/checking_frequency_10_minutes</item>
         <item>@string/checking_frequency_15_minutes</item>
         <item>@string/checking_frequency_30_minutes</item>
         <item>@string/checking_frequency_60_minutes</item>
@@ -143,6 +145,8 @@
     </string-array>
 
     <string-array name="checkingFrequencyValues">
+        <item>5</item>
+        <item>10</item>
         <item>15</item>
         <item>30</item>
         <item>60</item>

@@ -24,6 +24,7 @@ import io.github.theioihub.ytuber.constants.PreferenceKeys
 import io.github.theioihub.ytuber.extensions.TAG
 import io.github.theioihub.ytuber.extensions.toID
 import io.github.theioihub.ytuber.helpers.ImageHelper
+import io.github.theioihub.ytuber.helpers.NotificationHelper
 import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.repo.FeedRefresh
 import io.github.theioihub.ytuber.ui.activities.MainActivity
@@ -42,11 +43,43 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
     private val notificationManager = NotificationManagerCompat.from(appContext)
 
     override suspend fun doWork(): Result {
-        if (!checkTime()) return Result.success()
+        if (!checkTime()) {
+            rescheduleIfNeeded()
+            return Result.success()
+        }
         // check whether there are new streams and notify if there are some
         val result = checkForNewStreams()
         // return success if the API request succeeded
-        return if (result) Result.success() else Result.retry()
+        return if (result) {
+            rescheduleIfNeeded()
+            Result.success()
+        } else {
+            Result.retry()
+        }
+    }
+
+    /**
+     * WorkManager enforces a 15-minute minimum for periodic work.
+     * For user-selected intervals below that, we schedule the next one-time run manually.
+     */
+    private fun rescheduleIfNeeded() {
+        val notificationsEnabled = PreferenceHelper.getBoolean(
+            PreferenceKeys.NOTIFICATION_ENABLED,
+            true
+        )
+        if (!notificationsEnabled) return
+
+        val checkingFrequency = PreferenceHelper.getString(
+            PreferenceKeys.CHECKING_FREQUENCY,
+            "60"
+        ).toLongOrNull() ?: return
+
+        if (NotificationHelper.isSubPeriodicFrequency(checkingFrequency)) {
+            NotificationHelper.enqueueWork(
+                context = applicationContext,
+                existingPeriodicWorkPolicy = androidx.work.ExistingPeriodicWorkPolicy.UPDATE
+            )
+        }
     }
 
     /**
@@ -91,8 +124,16 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
 
         val lastFeedCheckMillis = PreferenceHelper.getLastCheckedFeedTime(seenByUser = false)
 
-        // first time notifications are enabled or no new video available
-        if (lastFeedCheckMillis == 0L || videoFeed.none { it.uploaded > lastFeedCheckMillis }) return true
+        // first time notifications are enabled: store a baseline without spamming
+        if (lastFeedCheckMillis == 0L) {
+            videoFeed.firstOrNull()?.uploaded?.let {
+                PreferenceHelper.updateLastFeedWatchedTime(it, seenByUser = false)
+            }
+            return true
+        }
+
+        // no new video available
+        if (videoFeed.none { it.uploaded > lastFeedCheckMillis }) return true
 
         val channelsToIgnore = PreferenceHelper.getIgnorableNotificationChannels()
         val enableShortsNotification =
