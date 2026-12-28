@@ -6,6 +6,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.FrameLayout
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
@@ -96,6 +98,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         _binding = FragmentShortsBinding.bind(view)
         super.onViewCreated(view, savedInstanceState)
+        applyFullscreenMode(PlayerHelper.autoFullscreenShortsEnabled)
 
         // Same factory as the playback service player: a plain ExoPlayer
         // stalls on SABR streams (attestation/format selection), the
@@ -221,6 +224,7 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
 
     override fun onResume() {
         super.onResume()
+        applyFullscreenMode(PlayerHelper.autoFullscreenShortsEnabled)
         shortsViewModel.loadShorts()
         if (!userPaused) {
             if (playbackStarted && player?.currentMediaItem == null && shortsAdapter.itemCount > 0) {
@@ -236,8 +240,10 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         loadJob?.cancel()
         player?.pause()
         activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        applyFullscreenMode(false)
         super.onStop()
     }
+
 
     override fun onDestroyView() {
         loadToken++
@@ -248,8 +254,21 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
         trackSelector = null
         playerView = null
         playbackStarted = false
+        applyFullscreenMode(false)
         super.onDestroyView()
         _binding = null
+    }
+
+    private fun applyFullscreenMode(enabled: Boolean) {
+        val window = activity?.window ?: return
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        if (enabled) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     private fun findHolder(position: Int): ShortsPagerAdapter.ShortPagerViewHolder? =
@@ -398,6 +417,17 @@ class ShortsFragment : Fragment(R.layout.fragment_shorts), ShortsPagerAdapter.Ca
             R.drawable.ic_volume_up
         )
         actions += { showAudioTrackSheet(item) }
+
+        val autoFullscreenEnabled = PlayerHelper.autoFullscreenShortsEnabled
+        items += BottomSheetItem(
+            BottomSheetItemTitle.StringResource(R.string.auto_fullscreen_shorts),
+            if (autoFullscreenEnabled) R.drawable.ic_done else R.drawable.ic_fullscreen
+        )
+        actions += {
+            val enabled = !PlayerHelper.autoFullscreenShortsEnabled
+            PreferenceHelper.putBoolean(PreferenceKeys.AUTO_FULLSCREEN_SHORTS, enabled)
+            applyFullscreenMode(enabled)
+        }
 
         if (key.isNotBlank()) {
             items += BottomSheetItem(
