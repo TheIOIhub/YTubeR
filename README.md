@@ -180,6 +180,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.3.2** - fullscreen on landscape rotation; search menu crash fix
 - **0.3.3** - home layout tweaks, bigger Shorts previews, reliable trending categories
 - **0.3.4** - fresh home/trending refresh results; notification permission and 5/10 min intervals
+- **0.3.6** - refreshed Appearance: 6 new accent palettes, 4 new theme modes (AMOLED/System AMOLED/Dim/Warm), and 9 new generated app icons
 - **0.3.5** - reliable new video/livestream notifications and permission handling
 
 ## Build

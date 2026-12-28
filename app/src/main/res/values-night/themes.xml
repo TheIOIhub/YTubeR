@@ -245,6 +245,207 @@
 
     </style>
 
+    <style name="Theme.Teal" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/teal_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/teal_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/teal_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/teal_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/teal_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/teal_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/teal_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/teal_md_theme_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/teal_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/teal_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/teal_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/teal_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/teal_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/teal_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/teal_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/teal_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/teal_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/teal_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/teal_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/teal_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/teal_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/teal_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/teal_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/teal_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/teal_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/teal_md_theme_dark_inversePrimary</item>
+
+    </style>
+
+    <style name="Theme.Orange" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/orange_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/orange_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/orange_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/orange_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/orange_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/orange_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/orange_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/orange_md_theme_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/orange_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/orange_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/orange_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/orange_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/orange_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/orange_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/orange_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/orange_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/orange_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/orange_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/orange_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/orange_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/orange_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/orange_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/orange_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/orange_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/orange_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/orange_md_theme_dark_inversePrimary</item>
+
+    </style>
+
+    <style name="Theme.Pink" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/pink_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/pink_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/pink_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/pink_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/pink_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/pink_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/pink_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/pink_md_theme_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/pink_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/pink_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/pink_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/pink_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/pink_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/pink_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/pink_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/pink_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/pink_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/pink_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/pink_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/pink_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/pink_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/pink_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/pink_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/pink_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/pink_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/pink_md_theme_dark_inversePrimary</item>
+
+    </style>
+
+    <style name="Theme.Cyan" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/cyan_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/cyan_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/cyan_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/cyan_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/cyan_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/cyan_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/cyan_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/cyan_md_theme_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/cyan_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/cyan_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/cyan_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/cyan_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/cyan_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/cyan_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/cyan_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/cyan_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/cyan_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/cyan_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/cyan_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/cyan_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/cyan_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/cyan_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/cyan_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/cyan_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/cyan_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/cyan_md_theme_dark_inversePrimary</item>
+
+    </style>
+
+    <style name="Theme.Amber" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/amber_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/amber_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/amber_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/amber_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/amber_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/amber_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/amber_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/amber_md_theme_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/amber_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/amber_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/amber_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/amber_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/amber_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/amber_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/amber_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/amber_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/amber_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/amber_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/amber_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/amber_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/amber_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/amber_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/amber_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/amber_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/amber_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/amber_md_theme_dark_inversePrimary</item>
+
+    </style>
+
+    <style name="Theme.Indigo" parent="BaseTheme">
+
+        <item name="colorPrimary">@color/indigo_md_theme_dark_primary</item>
+        <item name="colorOnPrimary">@color/indigo_md_theme_dark_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/indigo_md_theme_dark_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/indigo_md_theme_dark_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/indigo_md_theme_dark_secondary</item>
+        <item name="colorOnSecondary">@color/indigo_md_theme_dark_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/indigo_md_theme_dark_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/indigo_md_theme_dark_onSecondaryContainer</item>
+        <item name="colorTertiary">@color/indigo_md_theme_dark_tertiary</item>
+        <item name="colorOnTertiary">@color/indigo_md_theme_dark_onTertiary</item>
+        <item name="colorTertiaryContainer">@color/indigo_md_theme_dark_tertiaryContainer</item>
+        <item name="colorOnTertiaryContainer">@color/indigo_md_theme_dark_onTertiaryContainer</item>
+        <item name="colorError">@color/indigo_md_theme_dark_error</item>
+        <item name="colorErrorContainer">@color/indigo_md_theme_dark_errorContainer</item>
+        <item name="colorOnError">@color/indigo_md_theme_dark_onError</item>
+        <item name="colorOnErrorContainer">@color/indigo_md_theme_dark_onErrorContainer</item>
+        <item name="android:colorBackground">@color/indigo_md_theme_dark_background</item>
+        <item name="colorOnBackground">@color/indigo_md_theme_dark_onBackground</item>
+        <item name="colorSurface">@color/indigo_md_theme_dark_surface</item>
+        <item name="colorOnSurface">@color/indigo_md_theme_dark_onSurface</item>
+        <item name="colorSurfaceVariant">@color/indigo_md_theme_dark_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/indigo_md_theme_dark_onSurfaceVariant</item>
+        <item name="colorOutline">@color/indigo_md_theme_dark_outline</item>
+        <item name="colorOnSurfaceInverse">@color/indigo_md_theme_dark_inverseOnSurface</item>
+        <item name="colorSurfaceInverse">@color/indigo_md_theme_dark_inverseSurface</item>
+        <item name="colorPrimaryInverse">@color/indigo_md_theme_dark_inversePrimary</item>
+
+    </style>
+
+    <style name="ThemeOverlay.Dim" parent="">
+        <item name="android:colorBackground">#1C1F22</item>
+        <item name="colorSurface">#1C1F22</item>
+        <item name="colorSurfaceContainer">#24282C</item>
+        <item name="colorOnBackground">#E3E2E6</item>
+        <item name="colorOnSurface">#E3E2E6</item>
+    </style>
+
+    <style name="ThemeOverlay.Warm" parent="">
+        <item name="android:colorBackground">#FFF8F1</item>
+        <item name="colorSurface">#FFF8F1</item>
+        <item name="colorSurfaceContainer">#F7EDE2</item>
+        <item name="colorOnBackground">#2A2118</item>
+        <item name="colorOnSurface">#2A2118</item>
+    </style>
     <style name="Pure">
 
         <item name="android:colorBackground">@android:color/black</item>

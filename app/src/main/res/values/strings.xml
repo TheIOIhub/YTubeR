@@ -339,6 +339,16 @@
     <string name="livestreams">Livestreams</string>
     <string name="courses">Courses</string>
     <string name="defaultIconLight">Default light</string>
+    <string name="icon_nova">Neon nova</string>
+    <string name="icon_bubble">Bubbly blue</string>
+    <string name="icon_mint">Minty fresh</string>
+    <string name="icon_sunset">Sunny sunset</string>
+    <string name="icon_rose">Rosy ripple</string>
+    <string name="icon_slate">Sleek slate</string>
+    <string name="icon_amber">Amber arc</string>
+    <string name="icon_ocean">Ocean orbit</string>
+    <string name="icon_lilac">Lively lilac</string>
+
     <string name="playlistCloned">Playlist cloned</string>
     <string name="unsubscribe_snackbar_message">Successfully unsubscribed from %1$s</string>
     <string name="play_all">Play all</string>
@@ -384,6 +394,17 @@
     <string name="message_send_failed">Couldn\'t send: %1$s</string>
     <string name="message_send_failed_generic">Couldn\'t send the comment. Please try again.</string>
     <string name="theme_monochrome">Minimalistic monochrome</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="theme_system_amoled">System (AMOLED)</string>
+    <string name="theme_dim">Dim</string>
+    <string name="theme_warm">Warm</string>
+    <string name="color_teal">Tranquil teal</string>
+    <string name="color_orange">Optimistic orange</string>
+    <string name="color_pink">Playful pink</string>
+    <string name="color_cyan">Chill cyan</string>
+    <string name="color_amber">Awesome amber</string>
+    <string name="color_indigo">Iconic indigo</string>
+
     <string name="captions_size">Captions size</string>
     <string name="double_tap_seek">Double tap to seek</string>
     <string name="double_tap_seek_summary">Tap twice at the left or right to rewind or forward the player position</string>

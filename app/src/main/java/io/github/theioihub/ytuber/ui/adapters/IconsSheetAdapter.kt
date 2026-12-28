@@ -39,32 +39,43 @@ class IconsSheetAdapter : RecyclerView.Adapter<IconsSheetViewHolder>() {
             val activityAlias: String
         ) {
             object Default :
-                AppIcon(R.string.defaultIcon, R.mipmap.ic_launcher, "Default")
+                AppIcon(R.string.icon_nova, R.mipmap.ic_launcher, "Default")
 
-            object DefaultLight :
-                AppIcon(R.string.defaultIconLight, R.mipmap.ic_launcher_light, "DefaultLight")
+            object Bubble :
+                AppIcon(R.string.icon_bubble, R.mipmap.ic_bubble, "IconBubble")
 
-            object Legacy : AppIcon(R.string.legacyIcon, R.mipmap.ic_legacy, "IconLegacy")
-            object Gradient :
-                AppIcon(R.string.gradientIcon, R.mipmap.ic_gradient, "IconGradient")
+            object Mint :
+                AppIcon(R.string.icon_mint, R.mipmap.ic_mint, "IconMint")
 
-            object Fire : AppIcon(R.string.fireIcon, R.mipmap.ic_fire, "IconFire")
-            object Torch : AppIcon(R.string.torchIcon, R.mipmap.ic_torch, "IconTorch")
-            object Shaped : AppIcon(R.string.shapedIcon, R.mipmap.ic_shaped, "IconShaped")
-            object Flame : AppIcon(R.string.flameIcon, R.mipmap.ic_flame, "IconFlame")
-            object Bird : AppIcon(R.string.birdIcon, R.mipmap.ic_bird, "IconBird")
+            object Sunset :
+                AppIcon(R.string.icon_sunset, R.mipmap.ic_sunset, "IconSunset")
+
+            object Rose :
+                AppIcon(R.string.icon_rose, R.mipmap.ic_rose, "IconRose")
+
+            object Slate :
+                AppIcon(R.string.icon_slate, R.mipmap.ic_slate, "IconSlate")
+
+            object Amber :
+                AppIcon(R.string.icon_amber, R.mipmap.ic_amber, "IconAmber")
+
+            object Ocean :
+                AppIcon(R.string.icon_ocean, R.mipmap.ic_ocean, "IconOcean")
+
+            object Lilac :
+                AppIcon(R.string.icon_lilac, R.mipmap.ic_lilac, "IconLilac")
         }
 
         val availableIcons = listOf(
             AppIcon.Default,
-            AppIcon.DefaultLight,
-            AppIcon.Legacy,
-            AppIcon.Gradient,
-            AppIcon.Fire,
-            AppIcon.Torch,
-            AppIcon.Shaped,
-            AppIcon.Flame,
-            AppIcon.Bird
+            AppIcon.Bubble,
+            AppIcon.Mint,
+            AppIcon.Sunset,
+            AppIcon.Rose,
+            AppIcon.Slate,
+            AppIcon.Amber,
+            AppIcon.Ocean,
+            AppIcon.Lilac
         )
     }
 }

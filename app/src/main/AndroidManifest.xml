@@ -167,12 +167,12 @@
         </activity-alias>
 
         <activity-alias
-            android:name=".IconGradient"
+            android:name=".IconBubble"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_gradient"
-            android:roundIcon="@mipmap/ic_gradient_round"
+            android:icon="@mipmap/ic_bubble"
+            android:roundIcon="@mipmap/ic_bubble_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -183,16 +183,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-
         </activity-alias>
 
         <activity-alias
-            android:name=".DefaultLight"
+            android:name=".IconMint"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_light"
-            android:roundIcon="@mipmap/ic_launcher_light_round"
+            android:icon="@mipmap/ic_mint"
+            android:roundIcon="@mipmap/ic_mint_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -203,16 +202,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-
         </activity-alias>
 
         <activity-alias
-            android:name=".IconFire"
+            android:name=".IconSunset"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_fire"
-            android:roundIcon="@mipmap/ic_fire_round"
+            android:icon="@mipmap/ic_sunset"
+            android:roundIcon="@mipmap/ic_sunset_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -223,16 +221,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-
         </activity-alias>
 
         <activity-alias
-            android:name=".IconFlame"
+            android:name=".IconRose"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_flame"
-            android:roundIcon="@mipmap/ic_flame_round"
+            android:icon="@mipmap/ic_rose"
+            android:roundIcon="@mipmap/ic_rose_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -243,34 +240,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-
         </activity-alias>
 
         <activity-alias
-            android:name=".IconShaped"
+            android:name=".IconSlate"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_shaped"
-            android:roundIcon="@mipmap/ic_shaped_round"
-            android:supportsPictureInPicture="true"
-            android:targetActivity=".ui.activities.MainActivity"
-            android:theme="@style/SplashScreenTheme"
-            android:windowSoftInputMode="adjustPan">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-
-        </activity-alias>
-
-        <activity-alias
-            android:name=".IconTorch"
-            android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
-            android:enabled="false"
-            android:exported="true"
-            android:icon="@mipmap/ic_torch"
-            android:roundIcon="@mipmap/ic_torch_round"
+            android:icon="@mipmap/ic_slate"
+            android:roundIcon="@mipmap/ic_slate_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -281,16 +259,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-
         </activity-alias>
 
         <activity-alias
-            android:name=".IconLegacy"
+            android:name=".IconAmber"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_legacy"
-            android:roundIcon="@mipmap/ic_legacy_round"
+            android:icon="@mipmap/ic_amber"
+            android:roundIcon="@mipmap/ic_amber_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -301,16 +278,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
-
         </activity-alias>
 
         <activity-alias
-            android:name=".IconBird"
+            android:name=".IconOcean"
             android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_bird"
-            android:roundIcon="@mipmap/ic_bird_round"
+            android:icon="@mipmap/ic_ocean"
+            android:roundIcon="@mipmap/ic_ocean_round"
             android:supportsPictureInPicture="true"
             android:targetActivity=".ui.activities.MainActivity"
             android:theme="@style/SplashScreenTheme"
@@ -321,7 +297,25 @@
                 <category android:name="android.intent.category.LAUNCHER" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+        </activity-alias>
 
+        <activity-alias
+            android:name=".IconLilac"
+            android:configChanges="keyboard|keyboardHidden|screenSize|smallestScreenSize|screenLayout|orientation|uiMode"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_lilac"
+            android:roundIcon="@mipmap/ic_lilac_round"
+            android:supportsPictureInPicture="true"
+            android:targetActivity=".ui.activities.MainActivity"
+            android:theme="@style/SplashScreenTheme"
+            android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
         </activity-alias>
 
         <activity

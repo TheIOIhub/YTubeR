@@ -26,12 +26,20 @@
         <item>@string/systemDefault</item>
         <item>@string/lightTheme</item>
         <item>@string/darkTheme</item>
+        <item>@string/theme_amoled</item>
+        <item>@string/theme_system_amoled</item>
+        <item>@string/theme_dim</item>
+        <item>@string/theme_warm</item>
     </string-array>
 
     <string-array name="themesValue">
         <item>A</item>
         <item>L</item>
         <item>D</item>
+        <item>O</item>
+        <item>S</item>
+        <item>M</item>
+        <item>W</item>
     </string-array>
 
     <string-array name="accents">
@@ -43,6 +51,12 @@
         <item>@string/color_purple</item>
         <item>@string/theme_monochrome</item>
         <item>@string/color_violet</item>
+        <item>@string/color_teal</item>
+        <item>@string/color_orange</item>
+        <item>@string/color_pink</item>
+        <item>@string/color_cyan</item>
+        <item>@string/color_amber</item>
+        <item>@string/color_indigo</item>
     </string-array>
 
     <string-array name="accentsValue">
@@ -54,6 +68,12 @@
         <item>purple</item>
         <item>monochrome</item>
         <item>violet</item>
+        <item>teal</item>
+        <item>orange</item>
+        <item>pink</item>
+        <item>cyan</item>
+        <item>amber</item>
+        <item>indigo</item>
     </string-array>
 
     <string-array name="defres">

@@ -31,11 +31,18 @@ object ThemeHelper {
         activity.setTheme(getTheme(accentColor))
         if (accentColor == "my") DynamicColors.applyToActivityIfAvailable(activity)
 
+        val themeMode = PreferenceHelper.getString(PreferenceKeys.THEME_MODE, "A")
         val pureThemeEnabled = PreferenceHelper.getBoolean(
             PreferenceKeys.PURE_THEME,
             false
         )
-        if (pureThemeEnabled) activity.theme.applyStyle(R.style.Pure, true)
+
+        when (themeMode) {
+            "O", "S" -> activity.theme.applyStyle(R.style.Pure, true)
+            "M" -> activity.theme.applyStyle(R.style.ThemeOverlay_Dim, true)
+            "W" -> activity.theme.applyStyle(R.style.ThemeOverlay_Warm, true)
+            else -> if (pureThemeEnabled) activity.theme.applyStyle(R.style.Pure, true)
+        }
     }
 
     /**
@@ -52,6 +59,12 @@ object ThemeHelper {
             "purple" -> R.style.Theme_Purple
             "monochrome" -> R.style.Theme_Monochrome
             "violet" -> R.style.Theme_Violet
+            "teal" -> R.style.Theme_Teal
+            "orange" -> R.style.Theme_Orange
+            "pink" -> R.style.Theme_Pink
+            "cyan" -> R.style.Theme_Cyan
+            "amber" -> R.style.Theme_Amber
+            "indigo" -> R.style.Theme_Indigo
             else -> throw IllegalArgumentException()
         }
     }
@@ -68,6 +81,10 @@ object ThemeHelper {
             "A" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
             "L" -> AppCompatDelegate.MODE_NIGHT_NO
             "D" -> AppCompatDelegate.MODE_NIGHT_YES
+            "O" -> AppCompatDelegate.MODE_NIGHT_YES
+            "S" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            "M" -> AppCompatDelegate.MODE_NIGHT_YES
+            "W" -> AppCompatDelegate.MODE_NIGHT_NO
             else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
         }
     }
