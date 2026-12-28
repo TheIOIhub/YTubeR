@@ -120,24 +120,38 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
         }
 
         val lastFeedCheckMillis = PreferenceHelper.getLastCheckedFeedTime(seenByUser = false)
-        val newestUpload = videoFeed.maxOfOrNull { it.uploaded } ?: return true
-
-        // first time notifications are enabled: store a baseline without spamming
-        if (lastFeedCheckMillis == 0L) {
-            PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
-            return true
-        }
-
-        // no new video available
-        if (videoFeed.none { it.uploaded > lastFeedCheckMillis }) return true
-
-        // keep the last checked time untouched until notifications can actually be shown,
-        // otherwise videos uploaded while permission is missing are silently lost
-        if (!NotificationHelper.hasNotificationPermission(applicationContext)) return true
+        val newestUpload = videoFeed.maxOfOrNull { it.uploaded } ?: 0L
+        val isFirstFeedRun = lastFeedCheckMillis == 0L
 
         val channelsToIgnore = PreferenceHelper.getIgnorableNotificationChannels()
         val enableShortsNotification =
             PreferenceHelper.getBoolean(PreferenceKeys.SHORTS_NOTIFICATIONS, false)
+
+        val currentLiveStreams = videoFeed
+            .filter { it.isLive && !it.isUpcoming }
+            .filter { it.uploaderUrl?.toID() !in channelsToIgnore }
+            .distinctBy { it.url?.toID() }
+
+        val seenLiveIds = PreferenceHelper.getSeenLiveNotificationIds()
+        val isLiveBaselineInitialized = PreferenceHelper.isLiveNotificationBaselineInitialized()
+        val newLiveStreams = if (!isLiveBaselineInitialized) {
+            emptyList()
+        } else {
+            currentLiveStreams.filter { stream ->
+                val id = stream.url?.toID()
+                !id.isNullOrBlank() && id !in seenLiveIds
+            }
+        }
+
+        // first time notifications are enabled: store a baseline without spamming
+        if (isFirstFeedRun) {
+            if (newestUpload > 0L) {
+                PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
+            }
+            PreferenceHelper.recordSeenLiveNotificationIds(currentLiveStreams.mapNotNull { it.url?.toID() })
+            PreferenceHelper.setLiveNotificationBaselineInitialized(true)
+            return true
+        }
 
         val channelGroups = videoFeed.asSequence()
             // filter the new videos until the last seen video in the feed
@@ -145,22 +159,56 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
             // don't show notifications for shorts videos if not enabled
             .filter { enableShortsNotification || !it.isShort }
             // hide for notifications unsubscribed channels
-            .filter { it.uploaderUrl!!.toID() !in channelsToIgnore }
+            .filter { it.uploaderUrl?.toID() !in channelsToIgnore }
             // group the new streams by the uploader
             .groupBy { it.uploaderUrl!!.toID() }
 
+        // First run after upgrade (feed baseline exists, but live baseline does not):
+        // record currently live IDs silently to avoid spamming old live sessions.
+        if (!isLiveBaselineInitialized) {
+            PreferenceHelper.recordSeenLiveNotificationIds(currentLiveStreams.mapNotNull { it.url?.toID() })
+            PreferenceHelper.setLiveNotificationBaselineInitialized(true)
+        }
+
+        if (channelGroups.isEmpty() && newLiveStreams.isEmpty()) return true
+
+        // keep the last checked time untouched until notifications can actually be shown,
+        // otherwise videos uploaded while permission is missing are silently lost
+        if (!NotificationHelper.hasNotificationPermission(applicationContext)) return true
+
         // update the last feed check time in order to not show the same notification again
-        PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
+        if (newestUpload > lastFeedCheckMillis) {
+            PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
+        }
 
-        // return if the previous video didn't get found or all the channels have notifications disabled
-        if (channelGroups.isEmpty()) return true
+        Log.d(TAG(), "Create notifications for new videos/live streams")
 
-        Log.d(TAG(), "Create notifications for new videos")
-
-        // create a notification for each new stream
+        val notifiedVideoIds = mutableSetOf<String>()
         channelGroups.forEach { (channelId, streams) ->
             createNotificationsForChannel(channelId, streams)
+            notifiedVideoIds += streams.mapNotNull { it.url?.toID() }
         }
+
+        val liveToNotify = newLiveStreams.filter { stream ->
+            val id = stream.url?.toID() ?: return@filter false
+            id !in notifiedVideoIds
+        }
+        if (liveToNotify.isNotEmpty()) {
+            liveToNotify.groupBy { it.uploaderUrl?.toID().orEmpty() }
+                .filterKeys { it.isNotBlank() }
+                .forEach { (channelId, streams) ->
+                    createNotificationsForChannel(channelId, streams)
+                }
+            PreferenceHelper.recordSeenLiveNotificationIds(liveToNotify.mapNotNull { it.url?.toID() })
+        }
+
+        // Also remember currently-live IDs that were already notified through the regular feed path.
+        val alreadyNotifiedLiveIds = currentLiveStreams.mapNotNull { it.url?.toID() }
+            .filter { it in notifiedVideoIds }
+        if (alreadyNotifiedLiveIds.isNotEmpty()) {
+            PreferenceHelper.recordSeenLiveNotificationIds(alreadyNotifiedLiveIds)
+        }
+
         // return whether the work succeeded
         return true
     }
@@ -241,10 +289,11 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
     }
 
     private suspend fun downloadImage(url: String?): Bitmap? {
+        // Respect data saver: avoid downloading notification thumbnails when enabled.
         return if (PreferenceHelper.getBoolean(PreferenceKeys.DATA_SAVER_MODE, false)) {
-            ImageHelper.getImage(applicationContext, url)
-        } else {
             null
+        } else {
+            ImageHelper.getImage(applicationContext, url)
         }
     }
 

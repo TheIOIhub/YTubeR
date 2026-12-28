@@ -248,6 +248,15 @@
     <string name="notifications">Notifications</string>
     <string name="notify_new_streams">Show notifications for new streams</string>
     <string name="notify_new_streams_summary">Display notifications for new streams from creators you follow</string>
+    <string name="notification_status">Notification status</string>
+    <string name="notification_status_permission_granted">Notification permission granted</string>
+    <string name="notification_status_permission_missing">Notification permission is missing</string>
+    <string name="notification_status_channel_enabled">Notification channel enabled</string>
+    <string name="notification_status_channel_disabled">Notification channel is disabled</string>
+    <string name="notification_status_open_settings">Tap to open system notification settings</string>
+    <string name="check_new_streams_now">Check now</string>
+    <string name="check_new_streams_now_summary">Run a background check for new streams and live broadcasts now</string>
+    <string name="checking_new_streams">Checking for new streams…</string>
     <string name="checking_frequency">Checking every …</string>
     <string name="checking_frequency_5_minutes">5 minutes</string>
     <string name="checking_frequency_10_minutes">10 minutes</string>

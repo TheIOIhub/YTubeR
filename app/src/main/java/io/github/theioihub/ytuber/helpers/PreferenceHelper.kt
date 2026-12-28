@@ -395,6 +395,31 @@ object PreferenceHelper {
         putString(PreferenceKeys.HOME_SEEN_IDS, "")
     }
 
+    /** Ids of live streams already notified (dedupe for "went live" notifications). */
+    fun getSeenLiveNotificationIds(): Set<String> =
+        pruneSeenEntries(
+            parseSeenEntries(getString(PreferenceKeys.LIVE_NOTIFICATION_SEEN_IDS, "")),
+            System.currentTimeMillis()
+        ).keys
+
+    fun recordSeenLiveNotificationIds(videoIds: Collection<String>) {
+        if (videoIds.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val entries = pruneSeenEntries(
+            parseSeenEntries(getString(PreferenceKeys.LIVE_NOTIFICATION_SEEN_IDS, "")) +
+                videoIds.filter { it.isNotBlank() }.associateWith { now },
+            now
+        )
+        putString(PreferenceKeys.LIVE_NOTIFICATION_SEEN_IDS, formatSeenEntries(entries))
+    }
+
+    fun isLiveNotificationBaselineInitialized(): Boolean =
+        getBoolean(PreferenceKeys.LIVE_NOTIFICATION_INITIALIZED, false)
+
+    fun setLiveNotificationBaselineInitialized(initialized: Boolean = true) {
+        putBoolean(PreferenceKeys.LIVE_NOTIFICATION_INITIALIZED, initialized)
+    }
+
     /** Last short played in the Shorts tab, used to seed the next reel sequence. */
     fun getShortsSeedId(): String? =
         getString(PreferenceKeys.SHORTS_LAST_SEED_ID, "").takeIf { it.isNotBlank() }

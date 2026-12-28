@@ -152,7 +152,12 @@ class LocalFeedRepository : FeedRepository {
         val hasNewerUploads =
             mostRecentUploadTime > minimumDateMillis && !DatabaseHolder.Database.feedDao()
                 .contains(mostRecentChannelVideo.url.toID())
-        if (!hasNewerUploads) return Pair(null, emptyList())
+        val mayHaveLiveNow = feedInfo.relatedItems.any {
+            it.duration <= 0L && !it.isShortFormContent
+        }
+        // Also refresh when a channel may have a live stream: live items often have no
+        // stable "new upload" timestamp and would be skipped by the upload-only check.
+        if (!hasNewerUploads && !mayHaveLiveNow) return Pair(null, emptyList())
 
         val channelInfo = ChannelInfo.getInfo(channelUrl)
         val channelAvatar = channelInfo.avatars.maxByOrNull { it.height }?.url
@@ -183,7 +188,9 @@ class LocalFeedRepository : FeedRepository {
                 // shorts fetched via the shorts tab don't have upload dates so we fall back to the feedInfo
                 feedInfoItems[item.url.toID()]
             )
-        }.filter { it.uploaded > minimumDateMillis }
+        }.filter {
+            it.uploaded > minimumDateMillis || (it.isLive && !it.isUpcoming)
+        }
         return Pair(subscription, streamItems)
     }
 

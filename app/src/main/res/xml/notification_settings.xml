@@ -4,6 +4,18 @@
 
     <PreferenceCategory app:title="@string/notifications">
 
+        <Preference
+            android:icon="@drawable/ic_info"
+            app:key="notification_status"
+            app:title="@string/notification_status" />
+
+        <Preference
+            android:dependency="notification_toggle"
+            android:icon="@drawable/ic_restart"
+            app:key="check_notifications_now"
+            app:summary="@string/check_new_streams_now_summary"
+            app:title="@string/check_new_streams_now" />
+
         <SwitchPreferenceCompat
             android:icon="@drawable/ic_notification"
             android:summary="@string/notify_new_streams_summary"

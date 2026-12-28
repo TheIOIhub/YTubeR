@@ -98,6 +98,8 @@ object PreferenceKeys {
     const val CHECKING_FREQUENCY = "checking_frequency"
     const val REQUIRED_NETWORK = "required_network"
     const val IGNORED_NOTIFICATION_CHANNELS = "ignored_notification_channels"
+    const val LIVE_NOTIFICATION_SEEN_IDS = "live_notification_seen_ids"
+    const val LIVE_NOTIFICATION_INITIALIZED = "live_notification_initialized"
     const val BLOCKED_CHANNELS = "blocked_channels"
     const val BLOCKED_CHANNELS_MANAGE = "blocked_channels_manage"
     const val NOTIFICATION_TIME_ENABLED = "notification_time"

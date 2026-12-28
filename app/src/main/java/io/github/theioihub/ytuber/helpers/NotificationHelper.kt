@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
 
 object NotificationHelper {
     private const val NOTIFICATION_WORK_NAME = "NotificationService"
+    private const val NOTIFICATION_WORK_NOW_NAME = "NotificationService_now"
     private const val MIN_PERIODIC_MINUTES = 15L
 
     /**
@@ -100,6 +101,36 @@ object NotificationHelper {
                 notificationWorker
             )
         }
+    }
+
+    /**
+     * Trigger an immediate one-time notification check (manual "Check now").
+     */
+    fun enqueueNow(context: Context) {
+        PreferenceHelper.initialize(context)
+
+        val networkType = when (
+            PreferenceHelper.getString(PreferenceKeys.REQUIRED_NETWORK, "all")
+        ) {
+            "all" -> NetworkType.CONNECTED
+            "wifi" -> NetworkType.UNMETERED
+            "metered" -> NetworkType.METERED
+            else -> NetworkType.CONNECTED
+        }
+
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(networkType)
+            .build()
+
+        val request = OneTimeWorkRequestBuilder<NotificationWorker>()
+            .setConstraints(constraints)
+            .build()
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            NOTIFICATION_WORK_NOW_NAME,
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
     }
 
     fun isSubPeriodicFrequency(frequencyMinutes: Long): Boolean {
