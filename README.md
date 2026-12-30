@@ -158,6 +158,18 @@ Added in YTubeR 0.3.5:
   - changing notification settings reschedules the worker only after the new
     preference is saved; the 5/10 minute check intervals are kept
 
+Added in YTubeR 0.3.8:
+
+- Fixed subscription notifications not firing in the background (including
+  5-minute checks): the app no longer replaces a scheduled/finished WorkManager
+  run on every process start, and short intervals reschedule safely after each run
+- Added separate notification toggles for new videos, Shorts, and live streams
+  (Shorts notifications default to on)
+- Fixed first-run/live-only baseline handling so new content can be detected after
+  enabling notifications, and do not advance the feed timestamp when opening the
+  Subscriptions tab
+- Fixed a crash in the notification worker when Data Saver mode was enabled
+
 ## Roadmap
 
 Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
@@ -183,6 +195,7 @@ Versions move in small steps (`0.1`, `0.2`, `0.3`, …):
 - **0.3.6** - refreshed Appearance: 6 new accent palettes, 4 new theme modes (AMOLED/System AMOLED/Dim/Warm), and 9 new generated app icons
 - **0.3.7** - renamed Home trending block title to "? ??????" (Ukrainian)
 - **0.3.5** - reliable new video/livestream notifications and permission handling
+- **0.3.8** - reliable background notifications for videos, Shorts, and live streams
 
 ## Build
 
