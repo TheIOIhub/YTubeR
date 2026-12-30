@@ -1412,7 +1412,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
 
             // start PiP mode if enabled
             onUserLeaveHint()
-            startActivity(intent)
+            runCatching { startActivity(intent) }
 
             return
         }

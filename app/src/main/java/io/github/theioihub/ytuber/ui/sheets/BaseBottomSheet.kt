@@ -64,19 +64,27 @@ open class BaseBottomSheet(@LayoutRes layoutResId: Int = R.layout.bottom_sheet) 
         items: List<BottomSheetItem>,
         listener: (suspend (index: Int) -> Unit)?
     ) = apply {
-        this.items = items
+        this.items = items.toList()
 
-        // if the caller calls `setItems` while the sheet is already visible, update the existing list
-        if (::adapter.isInitialized) adapter.submitList(items)
+        val wrappedListener: (Int) -> Unit = wrapped@{ index ->
+            val displayedItems = if (::adapter.isInitialized) adapter.currentList else this.items
+            val selectedItem = displayedItems.getOrNull(index) ?: return@wrapped
+            val resolvedIndex = this.items.indexOf(selectedItem).takeIf { it >= 0 } ?: index
+            if (resolvedIndex !in this.items.indices) return@wrapped
 
-        this.listener = { index ->
             lifecycleScope.launch {
                 dialog?.hide()
-                listener?.invoke(index)
+                listener?.invoke(resolvedIndex)
                 runCatching {
                     if (autoDismiss) dismiss()
                 }
             }
+        }
+
+        this.listener = wrappedListener
+        if (::adapter.isInitialized) {
+            adapter.listener = wrappedListener
+            adapter.submitList(this.items)
         }
     }
 

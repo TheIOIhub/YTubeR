@@ -172,61 +172,67 @@ class VideoOptionsBottomSheet : BaseBottomSheet() {
 
         setTitle(streamItem.title)
 
-        var optionsList = buildList {
+        val baseOptions = buildList {
             add(VideoBottomSheetItem.AddToPlaylist)
             if (!streamItem.isLive) add(VideoBottomSheetItem.Download)
             add(VideoBottomSheetItem.Share)
             add(VideoBottomSheetItem.DontRecommendChannel)
         }
 
-        setItems(optionsList) { which ->
-            onOptionSelect(optionsList[which], videoId, playlistId)
+        fun submitOptions(options: List<VideoBottomSheetItem>) {
+            val snapshot = options.toList()
+            setItems(snapshot) { which ->
+                val option = snapshot.getOrNull(which) ?: return@setItems
+                onOptionSelect(option, videoId, playlistId)
+            }
         }
 
-        // these options are only available for other videos than the currently playing one
-        if (PlayingQueue.getCurrent()?.url?.toID() != videoId) {
-            getOptionsForNotActivePlayback(videoId) { addedOptions ->
-                optionsList = addedOptions + optionsList
-
-                setItems(optionsList) { which ->
-                    onOptionSelect(optionsList[which], videoId, playlistId)
-                }
+        val isCurrentVideo = PlayingQueue.getCurrent()?.url?.toID() == videoId
+        if (isCurrentVideo) {
+            submitOptions(baseOptions)
+        } else {
+            // Show synchronous options immediately to avoid an empty/scrambled menu while
+            // watch-history state is loaded asynchronously.
+            submitOptions(buildSyncOptionsForNotActivePlayback() + baseOptions)
+            getWatchHistoryOptionsForNotActivePlayback(videoId) { watchOptions ->
+                if (!isAdded) return@getWatchHistoryOptionsForNotActivePlayback
+                if (watchOptions.isEmpty()) return@getWatchHistoryOptionsForNotActivePlayback
+                submitOptions(buildSyncOptionsForNotActivePlayback() + watchOptions + baseOptions)
             }
         }
 
         super.onCreate(savedInstanceState)
     }
 
-    private fun getOptionsForNotActivePlayback(
-        videoId: String,
-        onOptionsList: (List<VideoBottomSheetItem>) -> Unit
-    ) {
-        // List that stores the different menu options. In the future could be add more options here.
-        val optionsList: MutableList<VideoBottomSheetItem> =
-            mutableListOf(VideoBottomSheetItem.PlayOnBackground)
+    private fun buildSyncOptionsForNotActivePlayback(): List<VideoBottomSheetItem> = buildList {
+        add(VideoBottomSheetItem.PlayOnBackground)
 
         // Check whether the player is running and add queue options
         if (PlayingQueue.isNotEmpty() && PlayingQueue.queueMode == PlayingQueueMode.ONLINE) {
-            optionsList += VideoBottomSheetItem.PlayNext
-            optionsList += VideoBottomSheetItem.AddToQueue
+            add(VideoBottomSheetItem.PlayNext)
+            add(VideoBottomSheetItem.AddToQueue)
         }
+    }
 
-        if (!PlayerHelper.watchPositionsAny && !PlayerHelper.watchHistoryEnabled) {
-            onOptionsList(optionsList)
-            return
-        }
+    private fun getWatchHistoryOptionsForNotActivePlayback(
+        videoId: String,
+        onOptionsList: (List<VideoBottomSheetItem>) -> Unit
+    ) {
+        if (!PlayerHelper.watchPositionsAny && !PlayerHelper.watchHistoryEnabled) return
 
         // show the mark as watched or unwatched option if watch positions are enabled
         lifecycleScope.launch(Dispatchers.IO) {
             val watchHistoryEntry =
                 UserDataRepositoryHelper.userDataRepository.getFromWatchHistory(videoId)
 
-            if (watchHistoryEntry != null) {
-                optionsList += VideoBottomSheetItem.MarkAsUnwatched
-            }
+            val optionsList = buildList {
+                if (watchHistoryEntry != null) {
+                    add(VideoBottomSheetItem.MarkAsUnwatched)
+                }
 
-            if (watchHistoryEntry?.metadata?.finished != true) {
-                optionsList += VideoBottomSheetItem.MarkAsWatched
+                if (watchHistoryEntry?.metadata?.finished != true) {
+                    add(VideoBottomSheetItem.MarkAsWatched)
+                }
             }
 
             withContext(Dispatchers.Main) {

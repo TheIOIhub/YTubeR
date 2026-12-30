@@ -62,6 +62,19 @@ interface DownloadDao {
     @Delete
     suspend fun deleteDownload(download: Download)
 
+    @Query("DELETE FROM downloadChapters WHERE videoId = :videoId")
+    suspend fun deleteChaptersByVideoId(videoId: String)
+
+    @Query("DELETE FROM downloadplaylistvideoscrossref WHERE videoId = :videoId")
+    suspend fun deletePlaylistCrossRefsByVideoId(videoId: String)
+
+    @Transaction
+    suspend fun deleteDownloadSafely(download: Download) {
+        deleteChaptersByVideoId(download.videoId)
+        deletePlaylistCrossRefsByVideoId(download.videoId)
+        deleteDownload(download)
+    }
+
     @Transaction
     @Query("SELECT * FROM downloadPlaylist")
     suspend fun getDownloadPlaylists(): List<DownloadPlaylistWithDownload>

@@ -3,6 +3,7 @@ package io.github.theioihub.ytuber.ui.adapters
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
 import io.github.theioihub.ytuber.databinding.BottomSheetItemBinding
 import io.github.theioihub.ytuber.obj.bottomsheetitem.BottomSheetItem
 import io.github.theioihub.ytuber.obj.bottomsheetitem.BottomSheetItemTitle
@@ -11,7 +12,7 @@ import io.github.theioihub.ytuber.ui.extensions.setDrawables
 import io.github.theioihub.ytuber.ui.viewholders.BottomSheetViewHolder
 
 class BottomSheetAdapter(
-    private val listener: (index: Int) -> Unit
+    var listener: (index: Int) -> Unit
 ) : ListAdapter<BottomSheetItem, BottomSheetViewHolder>(
     DiffUtilItemCallback()
 ) {
@@ -34,8 +35,10 @@ class BottomSheetAdapter(
             setDrawables(start = item.drawable)
 
             setOnClickListener {
+                val adapterPosition = holder.bindingAdapterPosition
+                if (adapterPosition == RecyclerView.NO_POSITION) return@setOnClickListener
                 item.onClick.invoke()
-                listener.invoke(position)
+                listener.invoke(adapterPosition)
             }
         }
     }

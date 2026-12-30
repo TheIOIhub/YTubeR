@@ -138,6 +138,12 @@ class LocalUserDataRepository : UserDataRepository {
 
     override suspend fun unsubscribe(channelId: String) {
         Database.localSubscriptionDao().deleteById(channelId)
+        Database.subscriptionGroupsDao().getAll().forEach { group ->
+            if (channelId in group.channels) {
+                group.channels = group.channels.filter { it != channelId }
+                Database.subscriptionGroupsDao().updateGroup(group)
+            }
+        }
     }
 
     override suspend fun isSubscribed(channelId: String): Boolean {

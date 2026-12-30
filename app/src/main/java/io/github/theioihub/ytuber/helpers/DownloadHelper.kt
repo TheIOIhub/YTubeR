@@ -162,7 +162,7 @@ object DownloadHelper {
         }
 
         withContext(Dispatchers.IO) {
-            DatabaseHolder.Database.downloadDao().deleteDownload(download)
+            DatabaseHolder.Database.downloadDao().deleteDownloadSafely(download)
         }
     }
 }

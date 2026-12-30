@@ -95,10 +95,21 @@ class EditChannelGroupSheet : ExpandedBottomSheet(R.layout.dialog_edit_channel_g
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                group.id =
-                    UserDataRepositoryHelper.userDataRepository.createSubscriptionGroup(group.name)
-                applyChannelGroupsDiff(group.id, group.channels, channelsInGroup)
+                val newName = group.name
+                val groupId = if (newName != oldGroupName) {
+                    UserDataRepositoryHelper.userDataRepository.renameSubscriptionGroup(
+                        oldGroupName,
+                        newName
+                    )
+                    newName
+                } else {
+                    oldGroupName
+                }
+
+                val oldChannels = viewModel.groupToEdit?.channels.orEmpty()
+                applyChannelGroupsDiff(groupId, oldChannels, channelsInGroup)
                 group.channels = channelsInGroup
+                group.id = groupId
 
                 viewModel.groups.postValue(
                     viewModel.groups.value
