@@ -26,6 +26,7 @@ import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.repo.FeedRefresh
 import io.github.theioihub.ytuber.ui.activities.MainActivity
 import io.github.theioihub.ytuber.ui.views.TimePickerPreference
+import io.github.theioihub.ytuber.util.DataSaverMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -40,15 +41,16 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
     private val notificationManager = NotificationManagerCompat.from(appContext)
 
     override suspend fun doWork(): Result {
+        val manualCheck = inputData.getBoolean(INPUT_MANUAL_CHECK, false)
         if (!checkTime()) {
-            rescheduleIfNeeded()
+            if (!manualCheck) rescheduleIfNeeded()
             return Result.success()
         }
         // check whether there are new streams and notify if there are some
         val result = checkForNewStreams()
         // return success if the API request succeeded
         return if (result) {
-            rescheduleIfNeeded()
+            if (!manualCheck) rescheduleIfNeeded()
             Result.success()
         } else {
             Result.retry()
@@ -60,6 +62,7 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
      * For user-selected intervals below that, we schedule the next one-time run manually.
      */
     private fun rescheduleIfNeeded() {
+        if (isStopped) return
         val notificationsEnabled = PreferenceHelper.getBoolean(
             PreferenceKeys.NOTIFICATION_ENABLED,
             true
@@ -72,10 +75,7 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
         ).toLongOrNull() ?: return
 
         if (NotificationHelper.isSubPeriodicFrequency(checkingFrequency)) {
-            NotificationHelper.enqueueWork(
-                context = applicationContext,
-                existingPeriodicWorkPolicy = androidx.work.ExistingPeriodicWorkPolicy.UPDATE
-            )
+            NotificationHelper.scheduleNext(applicationContext)
         }
     }
 
@@ -110,6 +110,21 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
     private suspend fun checkForNewStreams(): Boolean {
         Log.d(TAG(), "Work manager started")
 
+        if (!PreferenceHelper.getBoolean(PreferenceKeys.NOTIFICATION_ENABLED, true)) {
+            return true
+        }
+
+        val enableVideos = PreferenceHelper.getBoolean(PreferenceKeys.VIDEO_NOTIFICATIONS, true)
+        val enableShorts = PreferenceHelper.getBoolean(PreferenceKeys.SHORTS_NOTIFICATIONS, true)
+        val enableLive = PreferenceHelper.getBoolean(PreferenceKeys.LIVE_NOTIFICATIONS, true)
+
+        // keep the last checked time untouched until notifications can actually be shown,
+        // otherwise videos uploaded while permission is missing are silently lost
+        if (!NotificationHelper.hasNotificationPermission(applicationContext)) {
+            Log.d(TAG(), "Notification permission missing; skipping check")
+            return true
+        }
+
         // fetch the users feed
         val videoFeed = try {
             withContext(Dispatchers.IO) {
@@ -120,21 +135,54 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
         }
 
         val lastFeedCheckMillis = PreferenceHelper.getLastCheckedFeedTime(seenByUser = false)
-        val newestUpload = videoFeed.maxOfOrNull { it.uploaded } ?: 0L
-        val isFirstFeedRun = lastFeedCheckMillis == 0L
+        val newestUpload = videoFeed.maxOfOrNull { it.uploaded }?.coerceAtLeast(0L) ?: 0L
 
         val channelsToIgnore = PreferenceHelper.getIgnorableNotificationChannels()
-        val enableShortsNotification =
-            PreferenceHelper.getBoolean(PreferenceKeys.SHORTS_NOTIFICATIONS, false)
 
-        val currentLiveStreams = videoFeed
+        val allLiveStreams = videoFeed
             .filter { it.isLive && !it.isUpcoming }
-            .filter { it.uploaderUrl?.toID() !in channelsToIgnore }
             .distinctBy { it.url?.toID() }
+        val currentLiveStreams = allLiveStreams
+            .filter { it.uploaderUrl?.toID() !in channelsToIgnore }
+
+        // First time notifications are enabled: store a baseline without spamming.
+        val feedBaselineInitialized =
+            if (PreferenceHelper.getBoolean(PreferenceKeys.FEED_NOTIFICATION_INITIALIZED, false)) {
+                true
+            } else if (lastFeedCheckMillis > 0L) {
+                // Migrate installs that already stored the legacy feed timestamp.
+                PreferenceHelper.putBoolean(PreferenceKeys.FEED_NOTIFICATION_INITIALIZED, true)
+                true
+            } else {
+                false
+            }
+
+        if (!feedBaselineInitialized) {
+            val baselineTime =
+                if (newestUpload > 0L) newestUpload else System.currentTimeMillis()
+            PreferenceHelper.updateLastFeedWatchedTime(baselineTime, seenByUser = false)
+            PreferenceHelper.recordSeenLiveNotificationIds(allLiveStreams.mapNotNull { it.url?.toID() })
+            PreferenceHelper.setLiveNotificationBaselineInitialized(true)
+            PreferenceHelper.putBoolean(PreferenceKeys.FEED_NOTIFICATION_INITIALIZED, true)
+            return true
+        }
+
+        // First run after upgrade (feed baseline exists, but live baseline does not):
+        // record currently live IDs silently to avoid spamming old live sessions.
+        if (!PreferenceHelper.isLiveNotificationBaselineInitialized()) {
+            PreferenceHelper.recordSeenLiveNotificationIds(allLiveStreams.mapNotNull { it.url?.toID() })
+            PreferenceHelper.setLiveNotificationBaselineInitialized(true)
+        }
 
         val seenLiveIds = PreferenceHelper.getSeenLiveNotificationIds()
-        val isLiveBaselineInitialized = PreferenceHelper.isLiveNotificationBaselineInitialized()
-        val newLiveStreams = if (!isLiveBaselineInitialized) {
+        val newLiveStreams = if (!enableLive) {
+            // Remember currently live streams so enabling live notifications later
+            // only reports streams that go live after that point.
+            val unseenLiveIds = currentLiveStreams.mapNotNull { it.url?.toID() }
+                .filter { it !in seenLiveIds }
+            if (unseenLiveIds.isNotEmpty()) {
+                PreferenceHelper.recordSeenLiveNotificationIds(unseenLiveIds)
+            }
             emptyList()
         } else {
             currentLiveStreams.filter { stream ->
@@ -143,70 +191,48 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
             }
         }
 
-        // first time notifications are enabled: store a baseline without spamming
-        if (isFirstFeedRun) {
-            if (newestUpload > 0L) {
-                PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
-            }
-            PreferenceHelper.recordSeenLiveNotificationIds(currentLiveStreams.mapNotNull { it.url?.toID() })
-            PreferenceHelper.setLiveNotificationBaselineInitialized(true)
-            return true
-        }
-
         val channelGroups = videoFeed.asSequence()
-            // filter the new videos until the last seen video in the feed
+            // live streams are tracked separately by their IDs
+            .filter { !it.isLive }
+            // filter the new videos until the last checked video in the feed
             .filter { it.uploaded > lastFeedCheckMillis }
-            // don't show notifications for shorts videos if not enabled
-            .filter { enableShortsNotification || !it.isShort }
+            // respect the per-type notification toggles
+            .filter { stream ->
+                if (stream.isShort) enableShorts else enableVideos
+            }
             // hide for notifications unsubscribed channels
             .filter { it.uploaderUrl?.toID() !in channelsToIgnore }
+            // don't notify again for a stream that was already announced while live
+            .filter { it.url?.toID() !in seenLiveIds }
+            .filter { !it.uploaderUrl.isNullOrBlank() && !it.url.isNullOrBlank() }
             // group the new streams by the uploader
             .groupBy { it.uploaderUrl!!.toID() }
 
-        // First run after upgrade (feed baseline exists, but live baseline does not):
-        // record currently live IDs silently to avoid spamming old live sessions.
-        if (!isLiveBaselineInitialized) {
-            PreferenceHelper.recordSeenLiveNotificationIds(currentLiveStreams.mapNotNull { it.url?.toID() })
-            PreferenceHelper.setLiveNotificationBaselineInitialized(true)
-        }
-
-        if (channelGroups.isEmpty() && newLiveStreams.isEmpty()) return true
-
-        // keep the last checked time untouched until notifications can actually be shown,
-        // otherwise videos uploaded while permission is missing are silently lost
-        if (!NotificationHelper.hasNotificationPermission(applicationContext)) return true
-
-        // update the last feed check time in order to not show the same notification again
-        if (newestUpload > lastFeedCheckMillis) {
-            PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
+        if (channelGroups.isEmpty() && newLiveStreams.isEmpty()) {
+            if (newestUpload > lastFeedCheckMillis) {
+                PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
+            }
+            return true
         }
 
         Log.d(TAG(), "Create notifications for new videos/live streams")
 
-        val notifiedVideoIds = mutableSetOf<String>()
         channelGroups.forEach { (channelId, streams) ->
             createNotificationsForChannel(channelId, streams)
-            notifiedVideoIds += streams.mapNotNull { it.url?.toID() }
         }
 
-        val liveToNotify = newLiveStreams.filter { stream ->
-            val id = stream.url?.toID() ?: return@filter false
-            id !in notifiedVideoIds
-        }
-        if (liveToNotify.isNotEmpty()) {
-            liveToNotify.groupBy { it.uploaderUrl?.toID().orEmpty() }
+        if (newLiveStreams.isNotEmpty()) {
+            newLiveStreams.groupBy { it.uploaderUrl?.toID().orEmpty() }
                 .filterKeys { it.isNotBlank() }
                 .forEach { (channelId, streams) ->
                     createNotificationsForChannel(channelId, streams)
                 }
-            PreferenceHelper.recordSeenLiveNotificationIds(liveToNotify.mapNotNull { it.url?.toID() })
+            PreferenceHelper.recordSeenLiveNotificationIds(newLiveStreams.mapNotNull { it.url?.toID() })
         }
 
-        // Also remember currently-live IDs that were already notified through the regular feed path.
-        val alreadyNotifiedLiveIds = currentLiveStreams.mapNotNull { it.url?.toID() }
-            .filter { it in notifiedVideoIds }
-        if (alreadyNotifiedLiveIds.isNotEmpty()) {
-            PreferenceHelper.recordSeenLiveNotificationIds(alreadyNotifiedLiveIds)
+        // update the last feed check time in order to not show the same notification again
+        if (newestUpload > lastFeedCheckMillis) {
+            PreferenceHelper.updateLastFeedWatchedTime(newestUpload, seenByUser = false)
         }
 
         // return whether the work succeeded
@@ -282,15 +308,19 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
                     .bigPicture(thumbnail)
                     .bigLargeIcon(null as Bitmap?) // Hides the icon when expanding
             )
-            .setWhen(stream.uploaded)
-            .setShowWhen(true)
+
+        if (stream.uploaded > 0L) {
+            notificationBuilder.setWhen(stream.uploaded).setShowWhen(true)
+        } else {
+            notificationBuilder.setShowWhen(false)
+        }
 
         return NotificationWithIdAndTag(notificationId, notificationBuilder.build())
     }
 
     private suspend fun downloadImage(url: String?): Bitmap? {
         // Respect data saver: avoid downloading notification thumbnails when enabled.
-        return if (PreferenceHelper.getBoolean(PreferenceKeys.DATA_SAVER_MODE, false)) {
+        return if (DataSaverMode.isEnabled(applicationContext)) {
             null
         } else {
             ImageHelper.getImage(applicationContext, url)
@@ -307,6 +337,8 @@ class NotificationWorker(appContext: Context, parameters: WorkerParameters) :
     }
 
     companion object {
+        const val INPUT_MANUAL_CHECK = "manual_check"
+
         private const val INTENT_FLAGS = Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
     }

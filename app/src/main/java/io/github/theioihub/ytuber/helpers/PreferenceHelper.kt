@@ -420,6 +420,17 @@ object PreferenceHelper {
         putBoolean(PreferenceKeys.LIVE_NOTIFICATION_INITIALIZED, initialized)
     }
 
+    /**
+     * Re-seed the notification baseline on the next worker run without notifying
+     * about content that already existed while notifications were disabled.
+     */
+    fun resetNotificationBaseline() {
+        putBoolean(PreferenceKeys.FEED_NOTIFICATION_INITIALIZED, false)
+        putBoolean(PreferenceKeys.LIVE_NOTIFICATION_INITIALIZED, false)
+        // Also clear the legacy timestamp so it is not mistaken for an initialized baseline.
+        putLong(PreferenceKeys.LAST_REFRESHED_FEED_TIME, 0L)
+    }
+
     /** Last short played in the Shorts tab, used to seed the next reel sequence. */
     fun getShortsSeedId(): String? =
         getString(PreferenceKeys.SHORTS_LAST_SEED_ID, "").takeIf { it.isNotBlank() }

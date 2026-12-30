@@ -94,7 +94,10 @@ object PreferenceKeys {
     // Notifications
     const val NOTIFICATION_ENABLED = "notification_toggle"
     const val NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
+    const val VIDEO_NOTIFICATIONS = "video_notifications"
     const val SHORTS_NOTIFICATIONS = "shorts_notifications"
+    const val LIVE_NOTIFICATIONS = "live_notifications"
+    const val FEED_NOTIFICATION_INITIALIZED = "feed_notification_initialized"
     const val CHECKING_FREQUENCY = "checking_frequency"
     const val REQUIRED_NETWORK = "required_network"
     const val IGNORED_NOTIFICATION_CHANNELS = "ignored_notification_channels"

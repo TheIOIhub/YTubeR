@@ -246,8 +246,12 @@
     <string name="best_quality">Best</string>
     <string name="default_subtitle_language">Subtitle language</string>
     <string name="notifications">Notifications</string>
-    <string name="notify_new_streams">Show notifications for new streams</string>
-    <string name="notify_new_streams_summary">Display notifications for new streams from creators you follow</string>
+    <string name="notify_new_streams">Notifications for new content</string>
+    <string name="notify_new_streams_summary">Get notified about new videos, Shorts and live streams from creators you follow</string>
+    <string name="notify_new_videos">New videos</string>
+    <string name="notify_new_videos_summary">Notify about new regular videos from subscriptions</string>
+    <string name="notify_live_streams">Live streams</string>
+    <string name="notify_live_streams_summary">Notify when a subscribed channel goes live</string>
     <string name="notification_status">Notification status</string>
     <string name="notification_status_permission_granted">Notification permission granted</string>
     <string name="notification_status_permission_missing">Notification permission is missing</string>
@@ -460,7 +464,8 @@
     <string name="go_to_video">Go to video</string>
     <string name="duration">Duration</string>
     <string name="duration_reversed">Duration (reversed)</string>
-    <string name="shorts_notifications">Notifications for shorts</string>
+    <string name="shorts_notifications">New Shorts</string>
+    <string name="shorts_notifications_summary">Notify about new Shorts from subscriptions</string>
     <string name="creation_date">Creation date</string>
     <string name="creation_date_reversed">Creation date (reversed)</string>
     <string name="alphabetic">Alphabetic</string>

@@ -26,9 +26,26 @@
         <SwitchPreferenceCompat
             android:dependency="notification_toggle"
             android:icon="@drawable/ic_video"
-            app:defaultValue="false"
+            android:summary="@string/notify_new_videos_summary"
+            app:defaultValue="true"
+            app:key="video_notifications"
+            app:title="@string/notify_new_videos" />
+
+        <SwitchPreferenceCompat
+            android:dependency="notification_toggle"
+            android:icon="@drawable/ic_short"
+            android:summary="@string/shorts_notifications_summary"
+            app:defaultValue="true"
             app:key="shorts_notifications"
             app:title="@string/shorts_notifications" />
+
+        <SwitchPreferenceCompat
+            android:dependency="notification_toggle"
+            android:icon="@drawable/ic_signal"
+            android:summary="@string/notify_live_streams_summary"
+            app:defaultValue="true"
+            app:key="live_notifications"
+            app:title="@string/notify_live_streams" />
 
         <ListPreference
             android:dependency="notification_toggle"

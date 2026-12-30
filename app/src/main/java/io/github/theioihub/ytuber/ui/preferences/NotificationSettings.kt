@@ -44,13 +44,18 @@ class NotificationSettings : BasePreferenceFragment() {
         findPreference<Preference>("check_notifications_now")?.setOnPreferenceClickListener {
             NotificationHelper.enqueueNow(requireContext())
             it.summary = getString(R.string.checking_new_streams)
-            scheduleNotificationWork()
             true
         }
 
-        notificationsEnabled?.setOnPreferenceChangeListener { _, newValue ->
+        notificationsEnabled?.setOnPreferenceChangeListener { preference, newValue ->
+            val wasEnabled = (preference as? SwitchPreferenceCompat)?.isChecked == true
             if (newValue == true) {
                 ensureNotificationPermission()
+                if (!wasEnabled) {
+                    // Start notifications from the moment they are re-enabled instead of
+                    // notifying about everything that was uploaded while they were off.
+                    PreferenceHelper.resetNotificationBaseline()
+                }
             }
             // preference value is persisted after this callback returns
             scheduleNotificationWork()

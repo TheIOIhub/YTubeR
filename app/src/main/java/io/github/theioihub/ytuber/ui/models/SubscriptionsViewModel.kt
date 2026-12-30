@@ -13,7 +13,6 @@ import io.github.theioihub.ytuber.api.obj.Subscription
 import io.github.theioihub.ytuber.db.obj.SubscriptionGroup
 import io.github.theioihub.ytuber.extensions.TAG
 import io.github.theioihub.ytuber.extensions.toastFromMainDispatcher
-import io.github.theioihub.ytuber.helpers.PreferenceHelper
 import io.github.theioihub.ytuber.repo.FeedProgress
 import io.github.theioihub.ytuber.repo.FeedRefresh
 import kotlinx.coroutines.Dispatchers
@@ -42,9 +41,9 @@ class SubscriptionsViewModel : ViewModel() {
                 return@launch
             }
             this@SubscriptionsViewModel.videoFeed.postValue(videoFeed)
-            videoFeed.firstOrNull { !it.isUpcoming }?.uploaded?.let {
-                PreferenceHelper.updateLastFeedWatchedTime(it, false)
-            }
+            // Do not advance LAST_REFRESHED_FEED_TIME here: loading the feed
+            // (including from cache) must not consume unseen videos before the
+            // notification worker has had a chance to notify about them.
         }
     }
 
