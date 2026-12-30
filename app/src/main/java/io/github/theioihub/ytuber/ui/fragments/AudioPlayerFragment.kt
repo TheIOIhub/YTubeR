@@ -145,6 +145,12 @@ class AudioPlayerFragment : Fragment(R.layout.fragment_audio_player), AudioPlaye
             PlayerHelper.autoPlayEnabled = isChecked
         }
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            PlayingQueue.autoPlayVisible.collect { visible ->
+                _binding?.autoPlay?.isVisible = visible
+            }
+        }
+
         binding.prev.setOnClickListener {
             playerController?.navigateVideo(PlayingQueue.getPrev() ?: return@setOnClickListener)
         }

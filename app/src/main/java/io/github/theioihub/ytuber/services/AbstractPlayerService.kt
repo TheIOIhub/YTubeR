@@ -1,6 +1,8 @@
 package io.github.theioihub.ytuber.services
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -230,14 +232,21 @@ abstract class AbstractPlayerService : MediaLibraryService(), MediaLibrarySessio
      * otherwise a queued video (which includes playlists) is chosen.
      *
      * If no video is queued and autoplay is enabled, a related video is used.
+     *
+     * @param isAutomatic true when triggered by playback end. Automatic advances are suppressed
+     * when the UI countdown is responsible for advancing playback.
      */
-    fun playNextVideo(videoId: String? = null, relatedStreams: List<StreamItem>? = null) {
+    fun playNextVideo(
+        videoId: String? = null,
+        relatedStreams: List<StreamItem>? = null,
+        isAutomatic: Boolean = false
+    ) {
         if (PlayingQueue.repeatMode == Player.REPEAT_MODE_ONE) {
             exoPlayer?.seekTo(0)
             return
         }
 
-        if (!shouldHandleAutoplay) {
+        if (isAutomatic && !shouldHandleAutoplay) {
             return
         }
 
@@ -364,6 +373,17 @@ abstract class AbstractPlayerService : MediaLibraryService(), MediaLibrarySessio
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaLibrarySession
+
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        try {
+            super.onUpdateNotification(session, startInForegroundRequired)
+        } catch (e: ForegroundServiceStartNotAllowedException) {
+            // Can't promote/start FGS from background (e.g. autoplay/queue advance with screen off).
+            // Pause to avoid a crash loop; playback can be resumed by the user.
+            Log.w(TAG(), "Cannot update media notification in background; pausing playback", e)
+            exoPlayer?.pause()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()

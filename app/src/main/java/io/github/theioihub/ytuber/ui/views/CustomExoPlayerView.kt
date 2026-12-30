@@ -28,6 +28,8 @@ import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
@@ -250,6 +252,12 @@ class CustomExoPlayerView(
             PlayerHelper.autoPlayEnabled = isChecked
         }
 
+        viewLifecycleOwner.lifecycleScope.launch {
+            PlayingQueue.autoPlayVisible.collect { visible ->
+                binding.autoPlay.isVisible = visible
+            }
+        }
+
         // restore the duration type from the previous session
         updateDisplayedDurationType()
 
@@ -409,6 +417,11 @@ class CustomExoPlayerView(
 
     fun detachPlayer() {
         super.setPlayer(null)
+    }
+
+    override fun onDetachedFromWindow() {
+        runnableHandler.removeCallbacksAndMessages(null)
+        super.onDetachedFromWindow()
     }
 
     private fun syncQueueButtons() {
@@ -1213,6 +1226,8 @@ class CustomExoPlayerView(
      */
     @SuppressLint("SetTextI18n")
     private fun updateCurrentPosition() {
+        if (!isAttachedToWindow) return
+
         val position = player?.currentPosition?.div(1000) ?: 0
         val duration = player?.duration?.takeIf { it != C.TIME_UNSET }?.div(1000) ?: 0
         val timeLeft = duration - position
@@ -1223,6 +1238,7 @@ class CustomExoPlayerView(
             )
         binding.timeLeft.text = "-${DateUtils.formatElapsedTime(timeLeft)}"
 
+        runnableHandler.removeCallbacksAndMessages(UPDATE_POSITION_TOKEN)
         runnableHandler.postDelayed(100, UPDATE_POSITION_TOKEN, this::updateCurrentPosition)
     }
 

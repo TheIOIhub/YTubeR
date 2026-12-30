@@ -312,7 +312,9 @@ class LibreTubeSyncServerUserDataRepository : UserDataRepository {
         return WatchHistoryItem(
             addedDate = addedDate,
             watchedState = if (finished) WatchedState.Completed else WatchedState.Watching,
-            positionMillis = positionMillis?.toInt()
+            // Clamp to Int range: "mark as watched" uses Long.MAX_VALUE as a sentinel, which would
+            // overflow to -1 when converted to Int.
+            positionMillis = positionMillis?.coerceIn(0L, Int.MAX_VALUE.toLong())?.toInt()
         )
     }
 

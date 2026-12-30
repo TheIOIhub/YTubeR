@@ -78,7 +78,9 @@ open class OnlinePlayerService : AbstractPlayerService() {
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
                 Player.STATE_ENDED -> {
-                    if (!isTransitioning) playNextVideo(relatedStreams = streams?.relatedStreams)
+                    if (!isTransitioning) {
+                        playNextVideo(relatedStreams = streams?.relatedStreams, isAutomatic = true)
+                    }
                 }
                 Player.STATE_BUFFERING -> {}
                 Player.STATE_READY -> {
@@ -167,7 +169,9 @@ open class OnlinePlayerService : AbstractPlayerService() {
                 // save the current stream to the queue
                 PlayingQueue.updateCurrent(it)
 
-                if (!PlayingQueue.hasNext()) {
+                // Only build queue context when playback started from a standalone item.
+                // Rebuilding at the end of an already-populated queue would discard user ordering.
+                if (!PlayingQueue.hasNext() && PlayingQueue.size() <= 1) {
                     PlayingQueue.updateQueue(it, playlistId, channelId)
                 }
 

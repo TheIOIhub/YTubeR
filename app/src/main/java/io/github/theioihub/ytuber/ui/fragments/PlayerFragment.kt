@@ -48,6 +48,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.VideoSize
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
@@ -310,6 +311,14 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
             }
 
             super.onPlaybackStateChanged(playbackState)
+        }
+
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            super.onVideoSizeChanged(videoSize)
+            if (_binding == null) return
+            if (commonPlayerViewModel.isFullscreen.value == true && !fullscreenEnteredByRotation) {
+                updateFullscreenOrientation()
+            }
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
@@ -888,7 +897,14 @@ class PlayerFragment : Fragment(R.layout.fragment_player), CustomPlayerCallback 
     private fun updateFullscreenOrientation() {
         if (PlayerHelper.autoFullscreenEnabled || !this::streams.isInitialized) return
 
-        baseActivity.requestedOrientation = PlayerHelper.getFullscreenOrientation(streams.isShort)
+        val isVerticalVideo = if (::playerController.isInitialized) {
+            val size = playerController.videoSize
+            if (size.width > 0 && size.height > 0) size.height > size.width else streams.isShort
+        } else {
+            streams.isShort
+        }
+
+        baseActivity.requestedOrientation = PlayerHelper.getFullscreenOrientation(isVerticalVideo)
     }
 
     private fun setFullscreen() {

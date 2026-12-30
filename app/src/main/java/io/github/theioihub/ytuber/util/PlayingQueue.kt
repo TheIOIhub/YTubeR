@@ -12,6 +12,9 @@ import io.github.theioihub.ytuber.helpers.PlayerHelper
 import io.github.theioihub.ytuber.obj.ChannelIdentifier
 import io.github.theioihub.ytuber.util.PlayingQueue.queueMode
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.Collections
 
 object PlayingQueue {
@@ -20,6 +23,9 @@ object PlayingQueue {
     private var currentStream: StreamItem? = null
 
     private val queueJobs = mutableListOf<Job>()
+
+    private val _autoPlayVisible = MutableStateFlow(true)
+    val autoPlayVisible: StateFlow<Boolean> = _autoPlayVisible.asStateFlow()
 
     /**
      * Current use case of the queue. Do NOT add any offline videos while the [queueMode] is online
@@ -34,6 +40,11 @@ object PlayingQueue {
             PlayerHelper.repeatMode = value
         }
 
+    /** Updates the visibility of the autoplay toggle. Hidden when the queue already has a next item. */
+    private fun updateAutoPlayVisibility() {
+        _autoPlayVisible.value = !hasNext()
+    }
+
     private fun clearJobs() {
         queueJobs.forEach {
             it.cancel()
@@ -45,6 +56,7 @@ object PlayingQueue {
         clearJobs()
         queue.clear()
         currentStream = null
+        updateAutoPlayVisibility()
     }
 
     /**
@@ -70,12 +82,16 @@ object PlayingQueue {
             queue.remove(stream)
             queue.add(stream)
         }
+
+        updateAutoPlayVisibility()
     }
 
     fun addAsNext(streamItem: StreamItem) = synchronized(queue) {
         if (currentStream == streamItem) return
         if (queue.contains(streamItem)) queue.remove(streamItem)
         queue.add(currentIndex() + 1, streamItem)
+
+        updateAutoPlayVisibility()
     }
 
     // return the next item, or if repeating enabled and no video left, the first one of the queue
@@ -133,10 +149,12 @@ object PlayingQueue {
         queue.clear()
 
         queue.addAll(streams)
+        updateAutoPlayVisibility()
     }
 
     fun remove(index: Int) = synchronized(queue) {
         queue.removeAt(index)
+        updateAutoPlayVisibility()
         return@synchronized
     }
 
